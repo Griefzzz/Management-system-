@@ -756,6 +756,7 @@ function App() {
   const [adminUnlocked, setAdminUnlocked] = React.useState(false)
   const [adminPasswordOpen, setAdminPasswordOpen] = React.useState(false)
   const [adminPassword, setAdminPassword] = React.useState('')
+  const [adminPasswordError, setAdminPasswordError] = React.useState('')
   const [loginForm, setLoginForm] = React.useState({ username: 'linyu', password: '123456' })
   const [registerForm, setRegisterForm] = React.useState({ username: '', password: '', name: '', school: '', grade: '2024级' })
   const [composeOpen, setComposeOpen] = React.useState(false)
@@ -982,28 +983,29 @@ function App() {
       return
     }
     setAdminPassword('')
+    setAdminPasswordError('')
     setAdminPasswordOpen(true)
   }
 
   const enterAdmin = () => {
     if (adminPassword.trim() !== ADMIN_PASSWORD) {
-      setNotice('管理员入口密码错误')
+      setAdminPasswordError('管理员密码错误，请重新输入。')
       return
     }
     setAdminUnlocked(true)
     setAdminPasswordOpen(false)
     setAdminPassword('')
+    setAdminPasswordError('')
     switchView('admin')
-    setNotice('已进入管理员后台')
   }
 
   const exitAdmin = () => {
     setAdminUnlocked(false)
     setAdminPassword('')
+    setAdminPasswordError('')
     if (view === 'admin') {
       switchView('hall')
     }
-    setNotice('已退出管理员模式')
   }
 
   const openAnnouncementModal = (announcement = null) => {
@@ -1390,11 +1392,16 @@ function App() {
         {adminPasswordOpen && (
           <AdminPasswordModal
             password={adminPassword}
-            setPassword={setAdminPassword}
+            setPassword={(value) => {
+              setAdminPassword(value)
+              setAdminPasswordError('')
+            }}
+            error={adminPasswordError}
             onSubmit={enterAdmin}
             onClose={() => {
               setAdminPasswordOpen(false)
               setAdminPassword('')
+              setAdminPasswordError('')
             }}
           />
         )}
@@ -2275,7 +2282,7 @@ function ProfileEditModal({ profileForm, setProfileForm, onClose, onSave }) {
   )
 }
 
-function AdminPasswordModal({ password, setPassword, onSubmit, onClose }) {
+function AdminPasswordModal({ password, setPassword, error, onSubmit, onClose }) {
   return (
     <ModalShell title="管理员入口" eyebrow="权限验证" icon={<ShieldCheck size={20} />} onClose={onClose}>
       <div className="form-grid">
@@ -2293,7 +2300,7 @@ function AdminPasswordModal({ password, setPassword, onSubmit, onClose }) {
             }}
           />
         </label>
-        <p className="muted-line">请输入管理员入口密码后进入后台。</p>
+        {error ? <p className="form-error">{error}</p> : <p className="muted-line">请输入管理员入口密码后进入后台。</p>}
         <div className="modal-actions">
           <button className="secondary-button" onClick={onClose}>
             取消

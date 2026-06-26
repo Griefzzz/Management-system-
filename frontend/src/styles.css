@@ -1131,6 +1131,16 @@ select:disabled {
   font-size: 13px;
 }
 
+.form-error {
+  margin: 0;
+  border: 1px solid #f3b4b4;
+  background: #fff1f1;
+  color: #b91c1c;
+  padding: 10px 11px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
