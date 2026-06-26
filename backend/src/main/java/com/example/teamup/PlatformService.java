@@ -2,6 +2,7 @@ package com.example.teamup;
 
 import com.example.teamup.Domain.ApplicationRequest;
 import com.example.teamup.Domain.Announcement;
+import com.example.teamup.Domain.AnnouncementRequest;
 import com.example.teamup.Domain.BootstrapData;
 import com.example.teamup.Domain.CompetitionCategory;
 import com.example.teamup.Domain.DashboardStats;
@@ -44,10 +45,11 @@ public class PlatformService {
     private final List<TeamApplication> applications = new ArrayList<>();
     private final List<Announcement> announcements = new ArrayList<>();
     private final AtomicLong userSeq = new AtomicLong(10);
-    private final AtomicLong teamSeq = new AtomicLong(10);
-    private final AtomicLong memberSeq = new AtomicLong(20);
-    private final AtomicLong postSeq = new AtomicLong(20);
+    private final AtomicLong teamSeq = new AtomicLong(20);
+    private final AtomicLong memberSeq = new AtomicLong(40);
+    private final AtomicLong postSeq = new AtomicLong(40);
     private final AtomicLong applicationSeq = new AtomicLong(20);
+    private final AtomicLong announcementSeq = new AtomicLong(20);
 
     @PostConstruct
     public void init() {
@@ -210,6 +212,24 @@ public class PlatformService {
         return List.copyOf(announcements);
     }
 
+    public synchronized Announcement createAnnouncement(AnnouncementRequest request) {
+        Announcement announcement = new Announcement(announcementSeq.incrementAndGet(),
+            text(request.title(), "新的平台公告"), text(request.body(), "公告内容待完善。"), now());
+        announcements.addFirst(announcement);
+        return announcement;
+    }
+
+    public synchronized Announcement updateAnnouncement(long id, AnnouncementRequest request) {
+        Announcement old = findAnnouncement(id);
+        Announcement updated = new Announcement(old.id(), text(request.title(), old.title()), text(request.body(), old.body()), old.publishedAt());
+        replace(announcements, old, updated);
+        return updated;
+    }
+
+    public synchronized void deleteAnnouncement(long id) {
+        announcements.remove(findAnnouncement(id));
+    }
+
     public List<TeamMember> members() {
         return List.copyOf(members);
     }
@@ -281,6 +301,13 @@ public class PlatformService {
             .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
+    private Announcement findAnnouncement(long id) {
+        return announcements.stream()
+            .filter(announcement -> announcement.id() == id)
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Announcement not found"));
+    }
+
     private List<UserProfile> safeUsers() {
         return users.stream().map(UserProfile::safe).toList();
     }
@@ -349,7 +376,52 @@ public class PlatformService {
                 6, "招募中", 174, "2026-06-17 20:10"),
             new Team(5, "跨文化表达小队", 5, 5, "东湖大学", "全国大学生英语竞赛", "李老师",
                 "准备英语演讲与案例分析方向，重视材料打磨和表达训练。", "希望找到擅长案例分析或视频剪辑的同学。",
-                3, "已满员", 88, "2026-06-10 18:30")
+                3, "已满员", 88, "2026-06-10 18:30"),
+            new Team(6, "数据洞察数模队", 1, 1, "东湖大学", "全国大学生统计建模大赛", "郑老师",
+                "围绕城市消费数据和公共服务评价建立分析模型，已有数据清洗方案。", "招募熟悉统计分析、Python 可视化或论文写作的同学。",
+                3, "招募中", 142, "2026-06-18 16:20"),
+            new Team(7, "算法攻坚训练队", 2, 2, "东湖大学", "ICPC 程序设计竞赛", "何老师",
+                "队伍每周进行算法专题训练，重点准备图论、动态规划和模拟题。", "希望补充一位能稳定刷题、记录题解并参与赛后复盘的队友。",
+                3, "招募中", 267, "2026-06-19 09:10"),
+            new Team(8, "星火创业实践队", 4, 3, "江北财经学院", "挑战杯大学生创业计划竞赛", "马老师",
+                "项目关注社区助老服务平台，已完成初步商业模式和访谈提纲。", "需要市场调研、财务测算、路演表达方向的队友共同完善材料。",
+                6, "招募中", 198, "2026-06-20 08:45"),
+            new Team(9, "智能车传感队", 3, 4, "南城理工大学", "全国大学生智能汽车竞赛", "邱老师",
+                "准备智能车视觉识别与路径控制方向，已有基础传感器测试记录。", "招募会 C 语言、传感器调试或控制算法的同学。",
+                5, "招募中", 156, "2026-06-20 13:25"),
+            new Team(10, "英语演讲共创队", 5, 5, "东湖大学", "外研社国才杯英语演讲大赛", "沈老师",
+                "团队准备围绕文化传播主题打磨演讲稿和问答材料。", "欢迎擅长资料检索、英文写作、视频剪辑的同学加入。",
+                4, "招募中", 119, "2026-06-21 10:40"),
+            new Team(11, "城市治理建模队", 1, 1, "东湖大学", "美国大学生数学建模竞赛", "周老师",
+                "计划研究城市交通韧性评价，已整理近三年公开数据源。", "需要一位能做模型假设、英文摘要或图表表达的队友。",
+                3, "招募中", 231, "2026-06-21 15:05"),
+            new Team(12, "低代码校园服务队", 2, 2, "东湖大学", "中国软件杯大学生软件设计大赛", "刘老师",
+                "项目方向为校园事务低代码配置平台，已有需求文档和数据库草图。", "招募前端交互、测试文档或产品原型方向队友。",
+                5, "招募中", 306, "2026-06-22 09:35"),
+            new Team(13, "绿色能源商业队", 4, 3, "江北财经学院", "全国大学生节能减排社会实践与科技竞赛", "孙老师",
+                "围绕校园节能数据监测和低碳积分机制设计商业化方案。", "需要会调研问卷、成本测算或展示设计的同学。",
+                5, "招募中", 164, "2026-06-22 14:15"),
+            new Team(14, "物联网终端实验队", 3, 4, "南城理工大学", "全国大学生物联网设计竞赛", "黄老师",
+                "准备做宿舍安全监测终端，已完成传感器选型和接口梳理。", "招募熟悉嵌入式开发、前端看板或测试记录的队友。",
+                4, "招募中", 143, "2026-06-22 19:00"),
+            new Team(15, "新媒体传播案例队", 5, 5, "东湖大学", "全国大学生广告艺术大赛", "李老师",
+                "围绕地方文旅品牌做整合传播方案，已有选题和资料库。", "需要文案策划、视觉排版、短视频脚本方向的同学。",
+                5, "招募中", 177, "2026-06-23 08:50"),
+            new Team(16, "金融风控建模队", 1, 1, "东湖大学", "全国大学生金融科技创新竞赛", "郑老师",
+                "计划构建小微企业信用评分模型，已有样例数据和指标体系。", "招募熟悉统计建模、机器学习或论文表达的同学。",
+                3, "招募中", 209, "2026-06-23 11:30"),
+            new Team(17, "开源工具开发队", 2, 2, "东湖大学", "蓝桥杯软件赛", "何老师",
+                "准备开发一套面向课程作业管理的轻量工具，重视工程规范和展示效果。", "欢迎 Java、React、接口测试或部署经验的同学加入。",
+                4, "招募中", 188, "2026-06-23 16:45"),
+            new Team(18, "公益项目路演队", 4, 3, "江北财经学院", "中国国际大学生创新大赛", "马老师",
+                "项目关注校园公益服务数字化，已有用户访谈和初版路演结构。", "招募会 PPT 设计、财务预测、问卷分析的同学。",
+                6, "招募中", 132, "2026-06-24 09:05"),
+            new Team(19, "PCB快速验证队", 3, 4, "南城理工大学", "电子设计竞赛校赛", "邱老师",
+                "围绕便携式测量模块开展原型验证，已有电路方案和采购清单。", "需要会 PCB 绘制、焊接调试或实验报告整理的队友。",
+                4, "招募中", 97, "2026-06-24 13:35"),
+            new Team(20, "双语案例研究队", 5, 5, "东湖大学", "商务英语实践大赛", "沈老师",
+                "准备分析跨境电商案例，已确定研究对象和展示框架。", "需要英文材料整理、案例分析、演示设计方向的队友。",
+                4, "招募中", 113, "2026-06-24 18:20")
         ));
 
         members.addAll(List.of(
@@ -361,7 +433,30 @@ public class PlatformService {
             new TeamMember(6, 4, 4, "队长", "2026-06-17 20:10"),
             new TeamMember(7, 4, 5, "成员", "2026-06-18 11:05"),
             new TeamMember(8, 5, 5, "队长", "2026-06-10 18:30"),
-            new TeamMember(9, 5, 4, "成员", "2026-06-11 16:25")
+            new TeamMember(9, 5, 4, "成员", "2026-06-11 16:25"),
+            new TeamMember(10, 6, 1, "队长", "2026-06-18 16:20"),
+            new TeamMember(11, 6, 2, "成员", "2026-06-18 19:40"),
+            new TeamMember(12, 7, 2, "队长", "2026-06-19 09:10"),
+            new TeamMember(13, 7, 1, "成员", "2026-06-19 18:25"),
+            new TeamMember(14, 8, 4, "队长", "2026-06-20 08:45"),
+            new TeamMember(15, 8, 5, "成员", "2026-06-20 12:30"),
+            new TeamMember(16, 9, 3, "队长", "2026-06-20 13:25"),
+            new TeamMember(17, 9, 2, "成员", "2026-06-20 19:00"),
+            new TeamMember(18, 10, 5, "队长", "2026-06-21 10:40"),
+            new TeamMember(19, 11, 1, "队长", "2026-06-21 15:05"),
+            new TeamMember(20, 12, 2, "队长", "2026-06-22 09:35"),
+            new TeamMember(21, 12, 5, "成员", "2026-06-22 13:20"),
+            new TeamMember(22, 13, 4, "队长", "2026-06-22 14:15"),
+            new TeamMember(23, 14, 3, "队长", "2026-06-22 19:00"),
+            new TeamMember(24, 14, 1, "成员", "2026-06-23 08:10"),
+            new TeamMember(25, 15, 5, "队长", "2026-06-23 08:50"),
+            new TeamMember(26, 15, 4, "成员", "2026-06-23 10:30"),
+            new TeamMember(27, 16, 1, "队长", "2026-06-23 11:30"),
+            new TeamMember(28, 17, 2, "队长", "2026-06-23 16:45"),
+            new TeamMember(29, 17, 3, "成员", "2026-06-24 08:15"),
+            new TeamMember(30, 18, 4, "队长", "2026-06-24 09:05"),
+            new TeamMember(31, 19, 3, "队长", "2026-06-24 13:35"),
+            new TeamMember(32, 20, 5, "队长", "2026-06-24 18:20")
         ));
 
         posts.addAll(List.of(
@@ -374,7 +469,37 @@ public class PlatformService {
             new RecruitPost(4, "互联网+ 项目招市场调研和视觉设计同学", "项目方向是校园二手循环平台，已有商业模式草案。希望找到能做问卷分析、竞品调研、PPT 设计或路演表达的队友。",
                 4, 4, 3, 238, "正常", "2026-06-21 19:25", List.of("创新创业", "市场调研", "PPT", "路演")),
             new RecruitPost(5, "英语竞赛案例分析小队招视频剪辑支持", "队伍已满员但仍希望找一位外部协作同学帮助视频剪辑和材料润色，适合想积累英语表达类竞赛经验的同学。",
-                5, 5, 5, 91, "正常", "2026-06-16 17:45", List.of("外语", "视频剪辑", "材料润色"))
+                5, 5, 5, 91, "正常", "2026-06-16 17:45", List.of("外语", "视频剪辑", "材料润色")),
+            new RecruitPost(6, "统计建模队招 Python 可视化队友", "我们准备参加统计建模大赛，方向是城市消费数据与公共服务评价。已有数据清洗方案，希望补充一位会 Python 可视化或统计分析的同学。",
+                1, 6, 1, 142, "正常", "2026-06-18 16:40", List.of("统计建模", "Python", "可视化", "招募中")),
+            new RecruitPost(7, "ICPC 训练队招算法复盘队友", "队伍每周做算法专题训练，准备 ICPC 程序设计竞赛。希望找到能稳定刷题、整理题解、一起复盘的队友。",
+                2, 7, 2, 267, "正常", "2026-06-19 09:30", List.of("ICPC", "算法", "题解", "招募中")),
+            new RecruitPost(8, "挑战杯创业队招财务测算和路演同学", "项目关注社区助老服务平台，已有访谈提纲和商业模式初稿。需要市场调研、财务测算、路演表达方向队友。",
+                4, 8, 3, 198, "正常", "2026-06-20 09:00", List.of("挑战杯", "财务测算", "路演", "调研")),
+            new RecruitPost(9, "智能车队招控制算法和传感器调试队友", "智能车传感队准备视觉识别与路径控制方向，目前已有基础传感器测试记录，缺会 C 语言或控制算法的同学。",
+                3, 9, 4, 156, "正常", "2026-06-20 13:45", List.of("智能车", "C语言", "控制算法", "传感器")),
+            new RecruitPost(10, "英语演讲队招资料检索和视频支持", "我们围绕文化传播主题准备英语演讲材料，需要能做英文资料检索、演讲稿润色或视频剪辑的同学加入。",
+                5, 10, 5, 119, "正常", "2026-06-21 11:00", List.of("英语演讲", "资料检索", "视频剪辑", "招募中")),
+            new RecruitPost(11, "美赛队伍招英文摘要和图表表达队友", "城市治理建模队计划研究交通韧性评价，已有公开数据源。希望补充一位能处理英文摘要、模型假设或图表表达的队友。",
+                1, 11, 1, 231, "正常", "2026-06-21 15:30", List.of("美赛", "英文写作", "图表", "建模")),
+            new RecruitPost(12, "软件杯项目招产品原型和测试文档同学", "低代码校园服务队已有需求文档和数据库草图，正在推进原型设计与接口联调，欢迎前端交互或测试文档方向同学加入。",
+                2, 12, 2, 306, "正常", "2026-06-22 09:55", List.of("软件杯", "低代码", "产品原型", "测试")),
+            new RecruitPost(13, "节能减排项目招问卷和展示设计队友", "绿色能源商业队围绕校园节能数据监测设计低碳积分机制，需要会问卷分析、成本测算或展示设计的队友。",
+                4, 13, 3, 164, "正常", "2026-06-22 14:40", List.of("节能减排", "问卷", "成本测算", "展示设计")),
+            new RecruitPost(14, "物联网设计队招嵌入式和前端看板队友", "我们准备做宿舍安全监测终端，已完成传感器选型和接口梳理，缺嵌入式开发、前端看板或测试记录方向队友。",
+                3, 14, 4, 143, "正常", "2026-06-22 19:20", List.of("物联网", "嵌入式", "前端看板", "测试")),
+            new RecruitPost(15, "广告艺术大赛招文案策划和短视频脚本同学", "新媒体传播案例队围绕地方文旅品牌做整合传播方案，需要文案策划、视觉排版、短视频脚本方向队友。",
+                5, 15, 5, 177, "正常", "2026-06-23 09:10", List.of("广告艺术", "文案", "短视频", "视觉排版")),
+            new RecruitPost(16, "金融科技建模队招机器学习队友", "金融风控建模队准备构建小微企业信用评分模型，已有样例数据和指标体系，欢迎会统计建模或机器学习的同学加入。",
+                1, 16, 1, 209, "正常", "2026-06-23 11:55", List.of("金融科技", "机器学习", "风控", "建模")),
+            new RecruitPost(17, "蓝桥杯项目招接口测试和部署同学", "开源工具开发队准备做课程作业管理工具，已有后端基础，希望补充 React、接口测试或部署经验的队友。",
+                2, 17, 2, 188, "正常", "2026-06-23 17:05", List.of("蓝桥杯", "React", "接口测试", "部署")),
+            new RecruitPost(18, "公益项目路演队招 PPT 和财务预测队友", "项目关注校园公益服务数字化，已有用户访谈和路演结构，缺 PPT 设计、财务预测、问卷分析方向同学。",
+                4, 18, 3, 132, "正常", "2026-06-24 09:25", List.of("公益项目", "PPT", "财务预测", "问卷分析")),
+            new RecruitPost(19, "电子校赛队招 PCB 绘制和焊接调试队友", "PCB快速验证队围绕便携式测量模块开展原型验证，已有电路方案和采购清单，欢迎会 PCB 或实验报告整理的同学加入。",
+                3, 19, 4, 97, "正常", "2026-06-24 13:55", List.of("PCB", "焊接调试", "电子校赛", "实验报告")),
+            new RecruitPost(20, "商务英语案例队招英文材料和演示设计同学", "双语案例研究队准备分析跨境电商案例，已确定研究对象和展示框架，需要英文材料整理、案例分析、演示设计方向队友。",
+                5, 20, 5, 113, "正常", "2026-06-24 18:40", List.of("商务英语", "案例分析", "演示设计", "跨境电商"))
         ));
 
         applications.addAll(List.of(

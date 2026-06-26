@@ -97,6 +97,9 @@ public final class Domain {
     ) {
     }
 
+    public record AnnouncementRequest(String title, String body) {
+    }
+
     public record DashboardStats(
         int userCount,
         int teamCount,

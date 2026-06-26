@@ -9,11 +9,14 @@ import {
   Gauge,
   LayoutDashboard,
   LogIn,
+  LogOut,
   MessageSquarePlus,
+  Pencil,
   Search,
   ShieldCheck,
   Sparkles,
   Save,
+  Trash2,
   UserPlus,
   Users,
   X
@@ -21,6 +24,7 @@ import {
 import './styles.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE || `${window.location.protocol}//${window.location.hostname}:8081/api`
+const ADMIN_PASSWORD = '123'
 const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
 
 const fallback = {
@@ -204,6 +208,231 @@ const fallback = {
       status: '已满员',
       views: 88,
       createdAt: '2026-06-10 18:30'
+    },
+    {
+      id: 6,
+      name: '数据洞察数模队',
+      leaderId: 1,
+      categoryId: 1,
+      school: '东湖大学',
+      competition: '全国大学生统计建模大赛',
+      teacher: '郑老师',
+      description: '围绕城市消费数据和公共服务评价建立分析模型，已有数据清洗方案。',
+      requirements: '招募熟悉统计分析、Python 可视化或论文写作的同学。',
+      maxMembers: 3,
+      status: '招募中',
+      views: 142,
+      createdAt: '2026-06-18 16:20'
+    },
+    {
+      id: 7,
+      name: '算法攻坚训练队',
+      leaderId: 2,
+      categoryId: 2,
+      school: '东湖大学',
+      competition: 'ICPC 程序设计竞赛',
+      teacher: '何老师',
+      description: '队伍每周进行算法专题训练，重点准备图论、动态规划和模拟题。',
+      requirements: '希望补充一位能稳定刷题、记录题解并参与赛后复盘的队友。',
+      maxMembers: 3,
+      status: '招募中',
+      views: 267,
+      createdAt: '2026-06-19 09:10'
+    },
+    {
+      id: 8,
+      name: '星火创业实践队',
+      leaderId: 4,
+      categoryId: 3,
+      school: '江北财经学院',
+      competition: '挑战杯大学生创业计划竞赛',
+      teacher: '马老师',
+      description: '项目关注社区助老服务平台，已完成初步商业模式和访谈提纲。',
+      requirements: '需要市场调研、财务测算、路演表达方向的队友共同完善材料。',
+      maxMembers: 6,
+      status: '招募中',
+      views: 198,
+      createdAt: '2026-06-20 08:45'
+    },
+    {
+      id: 9,
+      name: '智能车传感队',
+      leaderId: 3,
+      categoryId: 4,
+      school: '南城理工大学',
+      competition: '全国大学生智能汽车竞赛',
+      teacher: '邱老师',
+      description: '准备智能车视觉识别与路径控制方向，已有基础传感器测试记录。',
+      requirements: '招募会 C 语言、传感器调试或控制算法的同学。',
+      maxMembers: 5,
+      status: '招募中',
+      views: 156,
+      createdAt: '2026-06-20 13:25'
+    },
+    {
+      id: 10,
+      name: '英语演讲共创队',
+      leaderId: 5,
+      categoryId: 5,
+      school: '东湖大学',
+      competition: '外研社国才杯英语演讲大赛',
+      teacher: '沈老师',
+      description: '团队准备围绕文化传播主题打磨演讲稿和问答材料。',
+      requirements: '欢迎擅长资料检索、英文写作、视频剪辑的同学加入。',
+      maxMembers: 4,
+      status: '招募中',
+      views: 119,
+      createdAt: '2026-06-21 10:40'
+    },
+    {
+      id: 11,
+      name: '城市治理建模队',
+      leaderId: 1,
+      categoryId: 1,
+      school: '东湖大学',
+      competition: '美国大学生数学建模竞赛',
+      teacher: '周老师',
+      description: '计划研究城市交通韧性评价，已整理近三年公开数据源。',
+      requirements: '需要一位能做模型假设、英文摘要或图表表达的队友。',
+      maxMembers: 3,
+      status: '招募中',
+      views: 231,
+      createdAt: '2026-06-21 15:05'
+    },
+    {
+      id: 12,
+      name: '低代码校园服务队',
+      leaderId: 2,
+      categoryId: 2,
+      school: '东湖大学',
+      competition: '中国软件杯大学生软件设计大赛',
+      teacher: '刘老师',
+      description: '项目方向为校园事务低代码配置平台，已有需求文档和数据库草图。',
+      requirements: '招募前端交互、测试文档或产品原型方向队友。',
+      maxMembers: 5,
+      status: '招募中',
+      views: 306,
+      createdAt: '2026-06-22 09:35'
+    },
+    {
+      id: 13,
+      name: '绿色能源商业队',
+      leaderId: 4,
+      categoryId: 3,
+      school: '江北财经学院',
+      competition: '全国大学生节能减排社会实践与科技竞赛',
+      teacher: '孙老师',
+      description: '围绕校园节能数据监测和低碳积分机制设计商业化方案。',
+      requirements: '需要会调研问卷、成本测算或展示设计的同学。',
+      maxMembers: 5,
+      status: '招募中',
+      views: 164,
+      createdAt: '2026-06-22 14:15'
+    },
+    {
+      id: 14,
+      name: '物联网终端实验队',
+      leaderId: 3,
+      categoryId: 4,
+      school: '南城理工大学',
+      competition: '全国大学生物联网设计竞赛',
+      teacher: '黄老师',
+      description: '准备做宿舍安全监测终端，已完成传感器选型和接口梳理。',
+      requirements: '招募熟悉嵌入式开发、前端看板或测试记录的队友。',
+      maxMembers: 4,
+      status: '招募中',
+      views: 143,
+      createdAt: '2026-06-22 19:00'
+    },
+    {
+      id: 15,
+      name: '新媒体传播案例队',
+      leaderId: 5,
+      categoryId: 5,
+      school: '东湖大学',
+      competition: '全国大学生广告艺术大赛',
+      teacher: '李老师',
+      description: '围绕地方文旅品牌做整合传播方案，已有选题和资料库。',
+      requirements: '需要文案策划、视觉排版、短视频脚本方向的同学。',
+      maxMembers: 5,
+      status: '招募中',
+      views: 177,
+      createdAt: '2026-06-23 08:50'
+    },
+    {
+      id: 16,
+      name: '金融风控建模队',
+      leaderId: 1,
+      categoryId: 1,
+      school: '东湖大学',
+      competition: '全国大学生金融科技创新竞赛',
+      teacher: '郑老师',
+      description: '计划构建小微企业信用评分模型，已有样例数据和指标体系。',
+      requirements: '招募熟悉统计建模、机器学习或论文表达的同学。',
+      maxMembers: 3,
+      status: '招募中',
+      views: 209,
+      createdAt: '2026-06-23 11:30'
+    },
+    {
+      id: 17,
+      name: '开源工具开发队',
+      leaderId: 2,
+      categoryId: 2,
+      school: '东湖大学',
+      competition: '蓝桥杯软件赛',
+      teacher: '何老师',
+      description: '准备开发一套面向课程作业管理的轻量工具，重视工程规范和展示效果。',
+      requirements: '欢迎 Java、React、接口测试或部署经验的同学加入。',
+      maxMembers: 4,
+      status: '招募中',
+      views: 188,
+      createdAt: '2026-06-23 16:45'
+    },
+    {
+      id: 18,
+      name: '公益项目路演队',
+      leaderId: 4,
+      categoryId: 3,
+      school: '江北财经学院',
+      competition: '中国国际大学生创新大赛',
+      teacher: '马老师',
+      description: '项目关注校园公益服务数字化，已有用户访谈和初版路演结构。',
+      requirements: '招募会 PPT 设计、财务预测、问卷分析的同学。',
+      maxMembers: 6,
+      status: '招募中',
+      views: 132,
+      createdAt: '2026-06-24 09:05'
+    },
+    {
+      id: 19,
+      name: 'PCB快速验证队',
+      leaderId: 3,
+      categoryId: 4,
+      school: '南城理工大学',
+      competition: '电子设计竞赛校赛',
+      teacher: '邱老师',
+      description: '围绕便携式测量模块开展原型验证，已有电路方案和采购清单。',
+      requirements: '需要会 PCB 绘制、焊接调试或实验报告整理的队友。',
+      maxMembers: 4,
+      status: '招募中',
+      views: 97,
+      createdAt: '2026-06-24 13:35'
+    },
+    {
+      id: 20,
+      name: '双语案例研究队',
+      leaderId: 5,
+      categoryId: 5,
+      school: '东湖大学',
+      competition: '商务英语实践大赛',
+      teacher: '沈老师',
+      description: '准备分析跨境电商案例，已确定研究对象和展示框架。',
+      requirements: '需要英文材料整理、案例分析、演示设计方向的队友。',
+      maxMembers: 4,
+      status: '招募中',
+      views: 113,
+      createdAt: '2026-06-24 18:20'
     }
   ],
   members: [
@@ -215,7 +444,30 @@ const fallback = {
     { id: 6, teamId: 4, userId: 4, teamRole: '队长', joinedAt: '2026-06-17 20:10' },
     { id: 7, teamId: 4, userId: 5, teamRole: '成员', joinedAt: '2026-06-18 11:05' },
     { id: 8, teamId: 5, userId: 5, teamRole: '队长', joinedAt: '2026-06-10 18:30' },
-    { id: 9, teamId: 5, userId: 4, teamRole: '成员', joinedAt: '2026-06-11 16:25' }
+    { id: 9, teamId: 5, userId: 4, teamRole: '成员', joinedAt: '2026-06-11 16:25' },
+    { id: 10, teamId: 6, userId: 1, teamRole: '队长', joinedAt: '2026-06-18 16:20' },
+    { id: 11, teamId: 6, userId: 2, teamRole: '成员', joinedAt: '2026-06-18 19:40' },
+    { id: 12, teamId: 7, userId: 2, teamRole: '队长', joinedAt: '2026-06-19 09:10' },
+    { id: 13, teamId: 7, userId: 1, teamRole: '成员', joinedAt: '2026-06-19 18:25' },
+    { id: 14, teamId: 8, userId: 4, teamRole: '队长', joinedAt: '2026-06-20 08:45' },
+    { id: 15, teamId: 8, userId: 5, teamRole: '成员', joinedAt: '2026-06-20 12:30' },
+    { id: 16, teamId: 9, userId: 3, teamRole: '队长', joinedAt: '2026-06-20 13:25' },
+    { id: 17, teamId: 9, userId: 2, teamRole: '成员', joinedAt: '2026-06-20 19:00' },
+    { id: 18, teamId: 10, userId: 5, teamRole: '队长', joinedAt: '2026-06-21 10:40' },
+    { id: 19, teamId: 11, userId: 1, teamRole: '队长', joinedAt: '2026-06-21 15:05' },
+    { id: 20, teamId: 12, userId: 2, teamRole: '队长', joinedAt: '2026-06-22 09:35' },
+    { id: 21, teamId: 12, userId: 5, teamRole: '成员', joinedAt: '2026-06-22 13:20' },
+    { id: 22, teamId: 13, userId: 4, teamRole: '队长', joinedAt: '2026-06-22 14:15' },
+    { id: 23, teamId: 14, userId: 3, teamRole: '队长', joinedAt: '2026-06-22 19:00' },
+    { id: 24, teamId: 14, userId: 1, teamRole: '成员', joinedAt: '2026-06-23 08:10' },
+    { id: 25, teamId: 15, userId: 5, teamRole: '队长', joinedAt: '2026-06-23 08:50' },
+    { id: 26, teamId: 15, userId: 4, teamRole: '成员', joinedAt: '2026-06-23 10:30' },
+    { id: 27, teamId: 16, userId: 1, teamRole: '队长', joinedAt: '2026-06-23 11:30' },
+    { id: 28, teamId: 17, userId: 2, teamRole: '队长', joinedAt: '2026-06-23 16:45' },
+    { id: 29, teamId: 17, userId: 3, teamRole: '成员', joinedAt: '2026-06-24 08:15' },
+    { id: 30, teamId: 18, userId: 4, teamRole: '队长', joinedAt: '2026-06-24 09:05' },
+    { id: 31, teamId: 19, userId: 3, teamRole: '队长', joinedAt: '2026-06-24 13:35' },
+    { id: 32, teamId: 20, userId: 5, teamRole: '队长', joinedAt: '2026-06-24 18:20' }
   ],
   posts: [
     {
@@ -277,6 +529,186 @@ const fallback = {
       status: '正常',
       createdAt: '2026-06-16 17:45',
       tags: ['外语', '视频剪辑', '材料润色']
+    },
+    {
+      id: 6,
+      title: '统计建模队招 Python 可视化队友',
+      body: '我们准备参加统计建模大赛，方向是城市消费数据与公共服务评价。已有数据清洗方案，希望补充一位会 Python 可视化或统计分析的同学。',
+      authorId: 1,
+      teamId: 6,
+      categoryId: 1,
+      views: 142,
+      status: '正常',
+      createdAt: '2026-06-18 16:40',
+      tags: ['统计建模', 'Python', '可视化', '招募中']
+    },
+    {
+      id: 7,
+      title: 'ICPC 训练队招算法复盘队友',
+      body: '队伍每周做算法专题训练，准备 ICPC 程序设计竞赛。希望找到能稳定刷题、整理题解、一起复盘的队友。',
+      authorId: 2,
+      teamId: 7,
+      categoryId: 2,
+      views: 267,
+      status: '正常',
+      createdAt: '2026-06-19 09:30',
+      tags: ['ICPC', '算法', '题解', '招募中']
+    },
+    {
+      id: 8,
+      title: '挑战杯创业队招财务测算和路演同学',
+      body: '项目关注社区助老服务平台，已有访谈提纲和商业模式初稿。需要市场调研、财务测算、路演表达方向队友。',
+      authorId: 4,
+      teamId: 8,
+      categoryId: 3,
+      views: 198,
+      status: '正常',
+      createdAt: '2026-06-20 09:00',
+      tags: ['挑战杯', '财务测算', '路演', '调研']
+    },
+    {
+      id: 9,
+      title: '智能车队招控制算法和传感器调试队友',
+      body: '智能车传感队准备视觉识别与路径控制方向，目前已有基础传感器测试记录，缺会 C 语言或控制算法的同学。',
+      authorId: 3,
+      teamId: 9,
+      categoryId: 4,
+      views: 156,
+      status: '正常',
+      createdAt: '2026-06-20 13:45',
+      tags: ['智能车', 'C语言', '控制算法', '传感器']
+    },
+    {
+      id: 10,
+      title: '英语演讲队招资料检索和视频支持',
+      body: '我们围绕文化传播主题准备英语演讲材料，需要能做英文资料检索、演讲稿润色或视频剪辑的同学加入。',
+      authorId: 5,
+      teamId: 10,
+      categoryId: 5,
+      views: 119,
+      status: '正常',
+      createdAt: '2026-06-21 11:00',
+      tags: ['英语演讲', '资料检索', '视频剪辑', '招募中']
+    },
+    {
+      id: 11,
+      title: '美赛队伍招英文摘要和图表表达队友',
+      body: '城市治理建模队计划研究交通韧性评价，已有公开数据源。希望补充一位能处理英文摘要、模型假设或图表表达的队友。',
+      authorId: 1,
+      teamId: 11,
+      categoryId: 1,
+      views: 231,
+      status: '正常',
+      createdAt: '2026-06-21 15:30',
+      tags: ['美赛', '英文写作', '图表', '建模']
+    },
+    {
+      id: 12,
+      title: '软件杯项目招产品原型和测试文档同学',
+      body: '低代码校园服务队已有需求文档和数据库草图，正在推进原型设计与接口联调，欢迎前端交互或测试文档方向同学加入。',
+      authorId: 2,
+      teamId: 12,
+      categoryId: 2,
+      views: 306,
+      status: '正常',
+      createdAt: '2026-06-22 09:55',
+      tags: ['软件杯', '低代码', '产品原型', '测试']
+    },
+    {
+      id: 13,
+      title: '节能减排项目招问卷和展示设计队友',
+      body: '绿色能源商业队围绕校园节能数据监测设计低碳积分机制，需要会问卷分析、成本测算或展示设计的队友。',
+      authorId: 4,
+      teamId: 13,
+      categoryId: 3,
+      views: 164,
+      status: '正常',
+      createdAt: '2026-06-22 14:40',
+      tags: ['节能减排', '问卷', '成本测算', '展示设计']
+    },
+    {
+      id: 14,
+      title: '物联网设计队招嵌入式和前端看板队友',
+      body: '我们准备做宿舍安全监测终端，已完成传感器选型和接口梳理，缺嵌入式开发、前端看板或测试记录方向队友。',
+      authorId: 3,
+      teamId: 14,
+      categoryId: 4,
+      views: 143,
+      status: '正常',
+      createdAt: '2026-06-22 19:20',
+      tags: ['物联网', '嵌入式', '前端看板', '测试']
+    },
+    {
+      id: 15,
+      title: '广告艺术大赛招文案策划和短视频脚本同学',
+      body: '新媒体传播案例队围绕地方文旅品牌做整合传播方案，需要文案策划、视觉排版、短视频脚本方向队友。',
+      authorId: 5,
+      teamId: 15,
+      categoryId: 5,
+      views: 177,
+      status: '正常',
+      createdAt: '2026-06-23 09:10',
+      tags: ['广告艺术', '文案', '短视频', '视觉排版']
+    },
+    {
+      id: 16,
+      title: '金融科技建模队招机器学习队友',
+      body: '金融风控建模队准备构建小微企业信用评分模型，已有样例数据和指标体系，欢迎会统计建模或机器学习的同学加入。',
+      authorId: 1,
+      teamId: 16,
+      categoryId: 1,
+      views: 209,
+      status: '正常',
+      createdAt: '2026-06-23 11:55',
+      tags: ['金融科技', '机器学习', '风控', '建模']
+    },
+    {
+      id: 17,
+      title: '蓝桥杯项目招接口测试和部署同学',
+      body: '开源工具开发队准备做课程作业管理工具，已有后端基础，希望补充 React、接口测试或部署经验的队友。',
+      authorId: 2,
+      teamId: 17,
+      categoryId: 2,
+      views: 188,
+      status: '正常',
+      createdAt: '2026-06-23 17:05',
+      tags: ['蓝桥杯', 'React', '接口测试', '部署']
+    },
+    {
+      id: 18,
+      title: '公益项目路演队招 PPT 和财务预测队友',
+      body: '项目关注校园公益服务数字化，已有用户访谈和路演结构，缺 PPT 设计、财务预测、问卷分析方向同学。',
+      authorId: 4,
+      teamId: 18,
+      categoryId: 3,
+      views: 132,
+      status: '正常',
+      createdAt: '2026-06-24 09:25',
+      tags: ['公益项目', 'PPT', '财务预测', '问卷分析']
+    },
+    {
+      id: 19,
+      title: '电子校赛队招 PCB 绘制和焊接调试队友',
+      body: 'PCB快速验证队围绕便携式测量模块开展原型验证，已有电路方案和采购清单，欢迎会 PCB 或实验报告整理的同学加入。',
+      authorId: 3,
+      teamId: 19,
+      categoryId: 4,
+      views: 97,
+      status: '正常',
+      createdAt: '2026-06-24 13:55',
+      tags: ['PCB', '焊接调试', '电子校赛', '实验报告']
+    },
+    {
+      id: 20,
+      title: '商务英语案例队招英文材料和演示设计同学',
+      body: '双语案例研究队准备分析跨境电商案例，已确定研究对象和展示框架，需要英文材料整理、案例分析、演示设计方向队友。',
+      authorId: 5,
+      teamId: 20,
+      categoryId: 5,
+      views: 113,
+      status: '正常',
+      createdAt: '2026-06-24 18:40',
+      tags: ['商务英语', '案例分析', '演示设计', '跨境电商']
     }
   ],
   applications: [
@@ -291,16 +723,16 @@ const fallback = {
   ],
   stats: {
     userCount: 6,
-    teamCount: 5,
-    postCount: 5,
+    teamCount: 20,
+    postCount: 20,
     applicationCount: 4,
     pendingApplicationCount: 2,
     categoryTeamCounts: {
-      数学建模: 1,
-      程序设计: 1,
-      创新创业: 1,
-      电子设计: 1,
-      外语与文科: 1
+      数学建模: 4,
+      程序设计: 4,
+      创新创业: 4,
+      电子设计: 4,
+      外语与文科: 4
     }
   },
   recommendations: [
@@ -321,16 +753,27 @@ function App() {
   const [currentUserId, setCurrentUserId] = React.useState(1)
   const [authMode, setAuthMode] = React.useState('login')
   const [notice, setNotice] = React.useState('')
+  const [adminUnlocked, setAdminUnlocked] = React.useState(false)
+  const [adminPasswordOpen, setAdminPasswordOpen] = React.useState(false)
+  const [adminPassword, setAdminPassword] = React.useState('')
   const [loginForm, setLoginForm] = React.useState({ username: 'linyu', password: '123456' })
   const [registerForm, setRegisterForm] = React.useState({ username: '', password: '', name: '', school: '', grade: '2024级' })
   const [composeOpen, setComposeOpen] = React.useState(false)
   const [applyOpen, setApplyOpen] = React.useState(false)
   const [applyTeamId, setApplyTeamId] = React.useState(null)
+  const [detailTeamId, setDetailTeamId] = React.useState(null)
+  const [announcementOpen, setAnnouncementOpen] = React.useState(false)
+  const [editingAnnouncementId, setEditingAnnouncementId] = React.useState(null)
+  const [announcementForm, setAnnouncementForm] = React.useState({
+    title: '组队平台使用提醒',
+    body: '请各位同学完善个人资料后再提交入队申请，队长可在队伍空间中审核申请。'
+  })
   const [draftPost, setDraftPost] = React.useState({
     title: '全国数模队伍补充招募论文队友',
     body: '队伍正在准备全国大学生数学建模竞赛，希望补充一名能够参与模型分析、论文表达和赛前训练的同学。',
     categoryId: 1,
-    teamId: 1
+    teamId: 1,
+    tagsText: 'Python、论文、建模'
   })
   const [draftApplication, setDraftApplication] = React.useState('我对这个方向感兴趣，可以稳定参与讨论和任务推进。')
 
@@ -366,9 +809,11 @@ function App() {
     .sort((left, right) =>
       hallSort === 'hot' ? right.views - left.views : right.createdAt.localeCompare(left.createdAt)
     )
+    .slice(0, 10)
   const selectedPost = filteredPosts.find((post) => post.id === selectedPostId) || filteredPosts[0] || null
   const selectedTeam = selectedPost ? teamById(data, selectedPost.teamId) : null
   const applyTargetTeam = applyTeamId ? data.teams.find((team) => team.id === applyTeamId) : selectedTeam
+  const detailTeam = detailTeamId ? data.teams.find((team) => team.id === detailTeamId) : null
   const showSearch = view === 'hall' || view === 'posts'
 
   const upsertUser = (user) => {
@@ -522,6 +967,115 @@ function App() {
     setApplyOpen(true)
   }
 
+  const openTeamDetail = (teamId) => {
+    const targetTeam = data.teams.find((team) => team.id === Number(teamId))
+    if (!targetTeam) {
+      setNotice('未找到该队伍信息')
+      return
+    }
+    setDetailTeamId(targetTeam.id)
+  }
+
+  const openAdminEntry = () => {
+    if (adminUnlocked) {
+      switchView('admin')
+      return
+    }
+    setAdminPassword('')
+    setAdminPasswordOpen(true)
+  }
+
+  const enterAdmin = () => {
+    if (adminPassword.trim() !== ADMIN_PASSWORD) {
+      setNotice('管理员入口密码错误')
+      return
+    }
+    setAdminUnlocked(true)
+    setAdminPasswordOpen(false)
+    setAdminPassword('')
+    switchView('admin')
+    setNotice('已进入管理员后台')
+  }
+
+  const exitAdmin = () => {
+    setAdminUnlocked(false)
+    setAdminPassword('')
+    if (view === 'admin') {
+      switchView('hall')
+    }
+    setNotice('已退出管理员模式')
+  }
+
+  const openAnnouncementModal = (announcement = null) => {
+    if (announcement) {
+      setEditingAnnouncementId(announcement.id)
+      setAnnouncementForm({ title: announcement.title, body: announcement.body })
+    } else {
+      setEditingAnnouncementId(null)
+      setAnnouncementForm({
+        title: '组队平台使用提醒',
+        body: '请各位同学完善个人资料后再提交入队申请，队长可在队伍空间中审核申请。'
+      })
+    }
+    setAnnouncementOpen(true)
+  }
+
+  const saveAnnouncement = async () => {
+    const editingId = editingAnnouncementId
+    const payload = {
+      title: announcementForm.title.trim(),
+      body: announcementForm.body.trim()
+    }
+    if (!payload.title || !payload.body) {
+      setNotice('请填写公告标题和内容')
+      return
+    }
+    const localAnnouncement = {
+      id: editingId || Math.max(0, ...data.announcements.map((announcement) => announcement.id)) + 1,
+      ...payload,
+      publishedAt: editingId
+        ? data.announcements.find((announcement) => announcement.id === editingId)?.publishedAt || new Date().toISOString().slice(0, 16).replace('T', ' ')
+        : new Date().toISOString().slice(0, 16).replace('T', ' ')
+    }
+    setData((old) => ({
+      ...old,
+      announcements: editingId
+        ? old.announcements.map((announcement) => (announcement.id === editingId ? localAnnouncement : announcement))
+        : [localAnnouncement, ...old.announcements]
+    }))
+    setAnnouncementOpen(false)
+    setEditingAnnouncementId(null)
+    setNotice(editingId ? '公告已更新' : '公告已发布')
+    try {
+      const response = await fetch(`${API_BASE}/announcements${editingId ? `/${editingId}` : ''}`, {
+        method: editingId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      if (response.ok) {
+        const savedAnnouncement = await response.json()
+        setData((old) => ({
+          ...old,
+          announcements: editingId
+            ? old.announcements.map((announcement) => (announcement.id === editingId ? savedAnnouncement : announcement))
+            : old.announcements.map((announcement) => (announcement.id === localAnnouncement.id ? savedAnnouncement : announcement))
+        }))
+      }
+    } catch {
+      setSource('演示数据')
+    }
+  }
+
+  const deleteAnnouncement = async (announcementId) => {
+    setData((old) => ({ ...old, announcements: old.announcements.filter((announcement) => announcement.id !== announcementId) }))
+    setNotice('公告已删除')
+    try {
+      await fetch(`${API_BASE}/announcements/${announcementId}`, { method: 'DELETE' })
+    } catch {
+      setSource('演示数据')
+    }
+  }
+
   const createPost = async () => {
     const targetTeam = data.teams.find((team) => team.id === Number(draftPost.teamId))
     if (!targetTeam || targetTeam.leaderId !== currentUserId) {
@@ -534,7 +1088,7 @@ function App() {
       authorId: currentUserId,
       teamId: targetTeam.id,
       categoryId: Number(draftPost.categoryId),
-      tags: [categoryName(data, Number(draftPost.categoryId)), '招募中']
+      tags: uniqueTags([categoryName(data, Number(draftPost.categoryId)), '招募中', ...splitTags(draftPost.tagsText)])
     }
     const localPost = {
       id: Math.max(...data.posts.map((post) => post.id)) + 1,
@@ -674,9 +1228,9 @@ function App() {
               <LogIn size={16} />
               登录注册
             </button>
-            <button className="admin-link" onClick={() => switchView('admin')}>
+            <button className="admin-link" onClick={openAdminEntry}>
               <ShieldCheck size={16} />
-              管理员入口
+              {adminUnlocked ? '管理员后台' : '管理员入口'}
             </button>
           </div>
         </div>
@@ -752,10 +1306,11 @@ function App() {
             data={data}
             currentUser={currentUser}
             reviewApplication={reviewApplication}
+            openTeamDetail={openTeamDetail}
           />
         )}
 
-        {view === 'profile' && <ProfileView data={data} currentUser={currentUser} updateProfile={updateProfile} />}
+        {view === 'profile' && <ProfileView data={data} currentUser={currentUser} updateProfile={updateProfile} openTeamDetail={openTeamDetail} />}
 
         {view === 'auth' && (
           <AuthView
@@ -770,7 +1325,15 @@ function App() {
           />
         )}
 
-        {view === 'admin' && <AdminView data={data} />}
+        {view === 'admin' && (
+          <AdminView
+            data={data}
+            openTeamDetail={openTeamDetail}
+            openAnnouncementModal={openAnnouncementModal}
+            deleteAnnouncement={deleteAnnouncement}
+            onExitAdmin={exitAdmin}
+          />
+        )}
 
         {composeOpen && (
           <PostComposeModal
@@ -799,6 +1362,39 @@ function App() {
                 setApplyOpen(false)
                 setApplyTeamId(null)
               }
+            }}
+          />
+        )}
+
+        {detailTeam && (
+          <TeamDetailModal
+            data={data}
+            team={detailTeam}
+            onClose={() => setDetailTeamId(null)}
+          />
+        )}
+
+        {announcementOpen && (
+          <AnnouncementModal
+            editing={Boolean(editingAnnouncementId)}
+            announcementForm={announcementForm}
+            setAnnouncementForm={setAnnouncementForm}
+            onSave={saveAnnouncement}
+            onClose={() => {
+              setAnnouncementOpen(false)
+              setEditingAnnouncementId(null)
+            }}
+          />
+        )}
+
+        {adminPasswordOpen && (
+          <AdminPasswordModal
+            password={adminPassword}
+            setPassword={setAdminPassword}
+            onSubmit={enterAdmin}
+            onClose={() => {
+              setAdminPasswordOpen(false)
+              setAdminPassword('')
             }}
           />
         )}
@@ -1032,6 +1628,14 @@ function PostComposeModal({ data, currentUser, draftPost, setDraftPost, createPo
             正文
             <textarea value={draftPost.body} onChange={(event) => setDraftPost({ ...draftPost, body: event.target.value })} rows={6} />
           </label>
+          <label>
+            标签关键词
+            <input
+              value={draftPost.tagsText || ''}
+              placeholder="如 Python、论文、前端、市场调研"
+              onChange={(event) => setDraftPost({ ...draftPost, tagsText: event.target.value })}
+            />
+          </label>
           <div className="two-fields">
             <label>
               竞赛方向
@@ -1109,13 +1713,163 @@ function ApplyModal({ team, currentUser, draftApplication, setDraftApplication, 
   )
 }
 
-function TeamsView({ data, currentUser, reviewApplication }) {
+function TeamDetailModal({ data, team, onClose }) {
+  const leader = userById(data, team.leaderId)
+  const members = data.members.filter((member) => member.teamId === team.id)
+  const relatedPosts = data.posts.filter((post) => post.teamId === team.id)
+
+  return (
+    <ModalShell title={team.name} eyebrow={`${categoryName(data, team.categoryId)} · ${team.school}`} icon={<Users size={20} />} size="wide-modal" onClose={onClose}>
+      <div className="team-detail">
+        <div className="linked-team team-detail-hero">
+          <div>
+            <p className="eyebrow">参赛信息</p>
+            <strong>{team.competition}</strong>
+            <span>指导老师：{team.teacher}</span>
+          </div>
+          <span className={team.status === '招募中' ? 'status-pill live' : 'status-pill'}>{team.status}</span>
+        </div>
+
+        <div className="team-meta team-detail-meta">
+          <span>队长：{leader.name}</span>
+          <span>学校：{team.school}</span>
+          <span>人数：{members.length}/{team.maxMembers}</span>
+          <span>创建时间：{team.createdAt}</span>
+        </div>
+
+        <div className="requirement-box">
+          <strong>队伍简介</strong>
+          <span>{team.description}</span>
+        </div>
+        <div className="requirement-box">
+          <strong>招募需求</strong>
+          <span>{team.requirements}</span>
+        </div>
+
+        <div className="detail-section-title">
+          <strong>成员信息</strong>
+          <span>{members.length} 名成员</span>
+        </div>
+        <div className="team-member-list">
+          {members.map((member) => {
+            const user = userById(data, member.userId)
+            return (
+              <div className="team-member-row" key={member.id}>
+                <div className="avatar">
+                  <AvatarContent user={user} />
+                </div>
+                <span>
+                  <strong>{user.name}</strong>
+                  <small>{user.school} · {user.major}</small>
+                </span>
+                <em>{member.teamRole}</em>
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="detail-section-title">
+          <strong>关联招募令</strong>
+          <span>{relatedPosts.length} 条</span>
+        </div>
+        <div className="related-post-list">
+          {relatedPosts.length === 0 && <div className="empty-state">暂无关联招募令</div>}
+          {relatedPosts.map((post) => (
+            <div className="related-post-row" key={post.id}>
+              <strong>{post.title}</strong>
+              <span>{post.createdAt}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function ApplicantProfileModal({ data, user, team, application, onClose }) {
+  return (
+    <ModalShell title={`${user.name}的申请资料`} eyebrow={`${team.name} · ${application.status}`} icon={<FileText size={20} />} size="wide-modal" onClose={onClose}>
+      <div className="applicant-detail">
+        <div className="applicant-hero">
+          <div className="large-avatar">
+            <AvatarContent user={user} />
+          </div>
+          <div>
+            <p className="eyebrow">{user.username} · {user.grade}</p>
+            <h3>{user.name}</h3>
+            <span>{user.school} · {user.major}</span>
+          </div>
+          <span className={application.status === '待审核' ? 'status-pill' : application.status === '已通过' ? 'status-pill live' : 'status-pill rejected'}>
+            {application.status}
+          </span>
+        </div>
+
+        <div className="profile-summary-grid">
+          <div>
+            <strong>联系方式</strong>
+            <span>{user.contact || '未填写'}</span>
+          </div>
+          <div>
+            <strong>申请队伍</strong>
+            <span>{team.name}</span>
+          </div>
+          <div>
+            <strong>参赛方向</strong>
+            <span>{categoryName(data, team.categoryId)}</span>
+          </div>
+          <div>
+            <strong>提交时间</strong>
+            <span>{application.submittedAt}</span>
+          </div>
+        </div>
+
+        <div className="requirement-box">
+          <strong>申请说明</strong>
+          <span>{application.reason}</span>
+        </div>
+        <div className="requirement-box">
+          <strong>个人简介</strong>
+          <span>{user.bio}</span>
+        </div>
+        <div className="requirement-box">
+          <strong>技能描述</strong>
+          <span>{user.skills}</span>
+        </div>
+        <div className="requirement-box">
+          <strong>招募/求队友描述</strong>
+          <span>{user.recruitNote}</span>
+        </div>
+
+        <div className="tag-line big-tags">
+          {user.skillTags.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+          {user.interests.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+        </div>
+
+        <div className="modal-actions">
+          <button className="secondary-button" onClick={onClose}>
+            关闭
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function TeamsView({ data, currentUser, reviewApplication, openTeamDetail }) {
+  const [inspectingApplicationId, setInspectingApplicationId] = React.useState(null)
   const myMemberships = data.members.filter((member) => member.userId === currentUser.id)
   const myTeams = myMemberships.map((member) => ({ member, team: teamById(data, member.teamId) }))
   const managedTeams = data.teams.filter((team) => team.leaderId === currentUser.id)
   const managedTeamIds = new Set(managedTeams.map((team) => team.id))
   const pendingForMyTeams = data.applications.filter((application) => managedTeamIds.has(application.teamId) && application.status === '待审核')
   const myApplications = data.applications.filter((application) => application.userId === currentUser.id)
+  const inspectingApplication = data.applications.find((application) => application.id === inspectingApplicationId)
+  const inspectingUser = inspectingApplication ? userById(data, inspectingApplication.userId) : null
+  const inspectingTeam = inspectingApplication ? teamById(data, inspectingApplication.teamId) : null
 
   return (
     <section className="view-grid team-space-grid">
@@ -1143,7 +1897,9 @@ function TeamsView({ data, currentUser, reviewApplication }) {
           {myTeams.map(({ member, team }) => (
             <div className="team-row static-row" key={member.id}>
               <span>
-                <strong>{team.name}</strong>
+                <button className="team-link" onClick={() => openTeamDetail(team.id)}>
+                  {team.name}
+                </button>
                 <small>{team.school} · {team.competition}</small>
               </span>
               <em>{member.teamRole}</em>
@@ -1172,10 +1928,15 @@ function TeamsView({ data, currentUser, reviewApplication }) {
                   <small>{user.school} · {user.major}</small>
                 </span>
                 <span>
-                  <strong>{team.name}</strong>
+                  <button className="team-link" onClick={() => openTeamDetail(team.id)}>
+                    {team.name}
+                  </button>
                   <small>{application.reason}</small>
                 </span>
                 <div className="row-actions">
+                  <button className="icon-button primary" onClick={() => setInspectingApplicationId(application.id)} title="查看申请人资料">
+                    <FileText size={18} />
+                  </button>
                   <button className="icon-button success" onClick={() => reviewApplication(application.id, '已通过')} title="通过">
                     <Check size={18} />
                   </button>
@@ -1204,7 +1965,9 @@ function TeamsView({ data, currentUser, reviewApplication }) {
             return (
               <div className="application-row status-row" key={application.id}>
                 <span>
-                  <strong>{team.name}</strong>
+                  <button className="team-link" onClick={() => openTeamDetail(team.id)}>
+                    {team.name}
+                  </button>
                   <small>{team.competition}</small>
                 </span>
                 <span>
@@ -1231,15 +1994,25 @@ function TeamsView({ data, currentUser, reviewApplication }) {
         <div className="member-team-grid">
           {managedTeams.length === 0 && <div className="empty-state">当前账号不是任何队伍的队长</div>}
           {managedTeams.map((team) => (
-            <div className="team-mini-card" key={team.id}>
+            <button className="team-mini-card team-card-button" key={team.id} onClick={() => openTeamDetail(team.id)}>
               <strong>{team.name}</strong>
               <span>{team.competition}</span>
               <span>{team.requirements}</span>
               <em>{team.status}</em>
-            </div>
+            </button>
           ))}
         </div>
       </section>
+
+      {inspectingApplication && inspectingUser && inspectingTeam && (
+        <ApplicantProfileModal
+          data={data}
+          user={inspectingUser}
+          team={inspectingTeam}
+          application={inspectingApplication}
+          onClose={() => setInspectingApplicationId(null)}
+        />
+      )}
     </section>
   )
 }
@@ -1322,7 +2095,7 @@ function AuthView({ authMode, setAuthMode, loginForm, setLoginForm, registerForm
   )
 }
 
-function ProfileView({ data, currentUser, updateProfile }) {
+function ProfileView({ data, currentUser, updateProfile, openTeamDetail }) {
   const [profileForm, setProfileForm] = React.useState(() => profileToForm(currentUser))
   const [editOpen, setEditOpen] = React.useState(false)
 
@@ -1389,11 +2162,11 @@ function ProfileView({ data, currentUser, updateProfile }) {
             .map((member) => {
               const team = teamById(data, member.teamId)
               return (
-                <div className="team-mini-card" key={member.id}>
+                <button className="team-mini-card team-card-button" key={member.id} onClick={() => openTeamDetail(team.id)}>
                   <strong>{team.name}</strong>
                   <span>{team.competition}</span>
                   <em>{member.teamRole}</em>
-                </div>
+                </button>
               )
             })}
         </div>
@@ -1502,10 +2275,79 @@ function ProfileEditModal({ profileForm, setProfileForm, onClose, onSave }) {
   )
 }
 
-function AdminView({ data }) {
+function AdminPasswordModal({ password, setPassword, onSubmit, onClose }) {
+  return (
+    <ModalShell title="管理员入口" eyebrow="权限验证" icon={<ShieldCheck size={20} />} onClose={onClose}>
+      <div className="form-grid">
+        <label>
+          管理员密码
+          <input
+            type="password"
+            value={password}
+            autoFocus
+            onChange={(event) => setPassword(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                onSubmit()
+              }
+            }}
+          />
+        </label>
+        <p className="muted-line">请输入管理员入口密码后进入后台。</p>
+        <div className="modal-actions">
+          <button className="secondary-button" onClick={onClose}>
+            取消
+          </button>
+          <button className="action-button compact-action" onClick={onSubmit}>
+            <ShieldCheck size={18} />
+            进入后台
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function AnnouncementModal({ editing, announcementForm, setAnnouncementForm, onSave, onClose }) {
+  return (
+    <ModalShell title={editing ? '编辑平台公告' : '发布平台公告'} eyebrow="公告管理" icon={<Bell size={20} />} onClose={onClose}>
+      <div className="form-grid">
+        <label>
+          公告标题
+          <input value={announcementForm.title} onChange={(event) => setAnnouncementForm({ ...announcementForm, title: event.target.value })} />
+        </label>
+        <label>
+          公告内容
+          <textarea rows={6} value={announcementForm.body} onChange={(event) => setAnnouncementForm({ ...announcementForm, body: event.target.value })} />
+        </label>
+        <div className="modal-actions">
+          <button className="secondary-button" onClick={onClose}>
+            取消
+          </button>
+          <button className="action-button compact-action" onClick={onSave}>
+            <Bell size={18} />
+            {editing ? '保存公告' : '发布公告'}
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnouncement, onExitAdmin }) {
   const applicationRecords = [...data.applications].sort((left, right) => right.submittedAt.localeCompare(left.submittedAt))
   return (
     <section className="view-grid admin-grid">
+      <section className="work-surface wide admin-toolbar-panel">
+        <div>
+          <p className="eyebrow">管理者模式</p>
+          <h2>管理员后台</h2>
+        </div>
+        <button className="secondary-button" onClick={onExitAdmin}>
+          <LogOut size={18} />
+          退出管理员模式
+        </button>
+      </section>
       <div className="summary-band">
         <Metric label="平台用户" value={data.stats.userCount} tone="blue" />
         <Metric label="队伍总数" value={data.stats.teamCount} tone="green" />
@@ -1531,7 +2373,9 @@ function AdminView({ data }) {
                   <small>{user.school} · {user.major}</small>
                 </span>
                 <span>
-                  <strong>{team.name}</strong>
+                  <button className="team-link" onClick={() => openTeamDetail(team.id)}>
+                    {team.name}
+                  </button>
                   <small>{application.reason}</small>
                 </span>
                 <span className={application.status === '待审核' ? 'status-pill' : application.status === '已通过' ? 'status-pill live' : 'status-pill rejected'}>
@@ -1548,14 +2392,28 @@ function AdminView({ data }) {
             <p className="eyebrow">公告管理</p>
             <h2>平台公告</h2>
           </div>
-          <Bell size={20} />
+          <button className="toolbar-button compact-toolbar" onClick={() => openAnnouncementModal()}>
+            <Bell size={18} />
+            发布公告
+          </button>
         </div>
         <div className="mini-stack">
+          {data.announcements.length === 0 && <div className="empty-state">暂无平台公告，可点击右上角发布</div>}
           {data.announcements.map((announcement) => (
             <div className="notice-item" key={announcement.id}>
-              <strong>{announcement.title}</strong>
-              <span>{announcement.body}</span>
-              <small>{announcement.publishedAt}</small>
+              <div className="notice-content">
+                <strong>{announcement.title}</strong>
+                <span>{announcement.body}</span>
+                <small>发布时间：{announcement.publishedAt}</small>
+              </div>
+              <div className="row-actions">
+                <button className="icon-button" onClick={() => openAnnouncementModal(announcement)} title="编辑公告">
+                  <Pencil size={18} />
+                </button>
+                <button className="icon-button danger" onClick={() => deleteAnnouncement(announcement.id)} title="删除公告">
+                  <Trash2 size={18} />
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -1587,6 +2445,7 @@ function AdminView({ data }) {
 function PostRow({ data, post, active, onClick }) {
   const team = teamById(data, post.teamId)
   const author = userById(data, post.authorId)
+  const members = memberCount(data, team.id)
   return (
     <button className={active ? 'post-row active' : 'post-row'} onClick={onClick}>
       <span className="post-category" style={{ background: categoryColor(data, post.categoryId) }} />
@@ -1594,7 +2453,7 @@ function PostRow({ data, post, active, onClick }) {
         <strong>{post.title}</strong>
         <small>{author.name} · {team.school} · {team.name}</small>
       </span>
-      <em>{post.views}</em>
+      <em>{members}/{team.maxMembers}</em>
     </button>
   )
 }
@@ -1679,6 +2538,18 @@ function splitTags(value) {
     .split(/[、,，;；\s]+/)
     .map((item) => item.trim())
     .filter(Boolean)
+}
+
+function uniqueTags(tags) {
+  const seen = new Set()
+  return tags.filter((tag) => {
+    const key = tag.toLowerCase()
+    if (seen.has(key)) {
+      return false
+    }
+    seen.add(key)
+    return true
+  })
 }
 
 function searchPost(data, post, query) {

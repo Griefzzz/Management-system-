@@ -1,5 +1,7 @@
 package com.example.teamup;
 
+import com.example.teamup.Domain.Announcement;
+import com.example.teamup.Domain.AnnouncementRequest;
 import com.example.teamup.Domain.ApplicationRequest;
 import com.example.teamup.Domain.BootstrapData;
 import com.example.teamup.Domain.CompetitionCategory;
@@ -16,6 +18,7 @@ import com.example.teamup.Domain.TeamRequest;
 import com.example.teamup.Domain.UserProfile;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,6 +70,27 @@ public class ApiController {
     @GetMapping("/categories")
     public List<CompetitionCategory> categories() {
         return service.categories();
+    }
+
+    @GetMapping("/announcements")
+    public List<Announcement> announcements() {
+        return service.announcements();
+    }
+
+    @PostMapping("/announcements")
+    public Announcement createAnnouncement(@RequestBody AnnouncementRequest request) {
+        return service.createAnnouncement(request);
+    }
+
+    @PutMapping("/announcements/{id}")
+    public Announcement updateAnnouncement(@PathVariable long id, @RequestBody AnnouncementRequest request) {
+        return service.updateAnnouncement(id, request);
+    }
+
+    @DeleteMapping("/announcements/{id}")
+    public ResponseEntity<Void> deleteAnnouncement(@PathVariable long id) {
+        service.deleteAnnouncement(id);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/posts")

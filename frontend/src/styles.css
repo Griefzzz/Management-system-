@@ -278,6 +278,17 @@ textarea:focus {
   gap: 12px;
 }
 
+.admin-toolbar-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-toolbar-panel h2 {
+  margin: 4px 0 0;
+}
+
 .metric {
   padding: 15px;
   border-top: 3px solid #8b1e2d;
@@ -599,6 +610,24 @@ textarea {
   min-width: 0;
 }
 
+.post-grid .list-pane {
+  max-height: calc(100vh - 190px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.post-grid .filter-line {
+  flex: 0 0 auto;
+}
+
+.post-grid .post-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
 .side-stack {
   display: grid;
   gap: 16px;
@@ -734,6 +763,11 @@ textarea {
   background: #8b1e2d;
   border-color: #8b1e2d;
   color: #fff;
+}
+
+.compact-toolbar {
+  min-height: 38px;
+  padding: 0 12px;
 }
 
 .toolbar-button:hover,
@@ -950,10 +984,70 @@ select:disabled {
   gap: 7px;
 }
 
+.notice-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.notice-content {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.notice-content strong,
+.notice-content span,
+.notice-content small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notice-content strong {
+  color: #202631;
+}
+
+.notice-content span {
+  line-height: 1.6;
+}
+
+.notice-content small {
+  font-size: 12px;
+}
+
+.team-card-button {
+  width: 100%;
+  color: #202631;
+  text-align: left;
+}
+
+.team-card-button:hover {
+  border-color: #b8c2cf;
+  background: #f8fafc;
+}
+
 .team-mini-card em {
   color: #166534;
   font-style: normal;
   font-weight: 700;
+}
+
+.team-link {
+  border: 0;
+  background: transparent;
+  color: #8b1e2d;
+  padding: 0;
+  text-align: left;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.team-link:hover {
+  text-decoration: underline;
 }
 
 .static-row {
@@ -1110,6 +1204,136 @@ select:disabled {
   margin-bottom: 2px;
 }
 
+.team-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.applicant-detail {
+  display: grid;
+  gap: 14px;
+}
+
+.applicant-hero {
+  border: 1px solid #d7dde5;
+  background: #f8fafc;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.applicant-hero h3 {
+  margin: 2px 0 4px;
+  font-size: 22px;
+}
+
+.applicant-hero span {
+  color: #64748b;
+}
+
+.applicant-hero .status-pill {
+  justify-self: end;
+}
+
+.profile-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.profile-summary-grid div {
+  border: 1px solid #d7dde5;
+  background: #fff;
+  padding: 11px 12px;
+}
+
+.profile-summary-grid strong,
+.profile-summary-grid span {
+  display: block;
+}
+
+.profile-summary-grid strong {
+  color: #354052;
+  font-size: 13px;
+}
+
+.profile-summary-grid span {
+  margin-top: 5px;
+  color: #64748b;
+}
+
+.team-detail-hero {
+  margin-bottom: 0;
+}
+
+.team-detail-meta {
+  margin: 0;
+}
+
+.detail-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  color: #202631;
+}
+
+.detail-section-title span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.team-member-list,
+.related-post-list {
+  display: grid;
+  gap: 10px;
+}
+
+.team-member-row {
+  border: 1px solid #d7dde5;
+  background: #fff;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-member-row span,
+.related-post-row {
+  min-width: 0;
+}
+
+.team-member-row strong,
+.team-member-row small,
+.related-post-row strong,
+.related-post-row span {
+  display: block;
+}
+
+.team-member-row small,
+.related-post-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #64748b;
+}
+
+.team-member-row em {
+  color: #166534;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.related-post-row {
+  border: 1px solid #d7dde5;
+  background: #f8fafc;
+  padding: 10px 12px;
+}
+
 @media (max-width: 1180px) {
   .hall-grid,
   .post-grid,
@@ -1137,6 +1361,17 @@ select:disabled {
     position: static;
   }
 
+  .post-grid .list-pane {
+    max-height: none;
+    overflow: visible;
+    display: block;
+  }
+
+  .post-grid .post-list {
+    overflow: visible;
+    padding-right: 0;
+  }
+
   .member-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1147,7 +1382,8 @@ select:disabled {
   .user-bar,
   .section-heading,
   .board-heading,
-  .profile-header {
+  .profile-header,
+  .admin-toolbar-panel {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -1177,8 +1413,14 @@ select:disabled {
   .team-meta,
   .member-strip,
   .member-team-grid,
-  .two-fields {
+  .two-fields,
+  .profile-summary-grid,
+  .applicant-hero {
     grid-template-columns: 1fr;
+  }
+
+  .applicant-hero .status-pill {
+    justify-self: start;
   }
 
   .forum-row {
@@ -1194,7 +1436,8 @@ select:disabled {
   }
 
   .application-row,
-  .profile-list {
+  .profile-list,
+  .notice-item {
     grid-template-columns: 1fr;
   }
 
