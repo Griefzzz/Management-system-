@@ -161,7 +161,9 @@ button {
 .topbar {
   margin-bottom: 16px;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 10px;
 }
 
 .search-box {
@@ -226,7 +228,11 @@ textarea:focus {
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
 }
 
-.post-grid,
+.post-grid {
+  grid-template-columns: minmax(280px, 0.62fr) minmax(0, 1fr);
+  align-items: start;
+}
+
 .team-grid {
   grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1fr) minmax(290px, 0.68fr);
   align-items: start;
@@ -599,6 +605,14 @@ textarea {
   min-width: 0;
 }
 
+.detail-actions {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #d7dde5;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .body-copy {
   line-height: 1.9;
   color: #2c3645;
@@ -702,6 +716,35 @@ textarea {
   color: #fff;
 }
 
+.toolbar-button,
+.secondary-button {
+  min-height: 42px;
+  border: 1px solid #cfd7e3;
+  background: #fff;
+  color: #354052;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.toolbar-button {
+  background: #8b1e2d;
+  border-color: #8b1e2d;
+  color: #fff;
+}
+
+.toolbar-button:hover,
+.action-button:hover {
+  background: #741827;
+}
+
+.secondary-button:hover {
+  background: #f8fafc;
+}
+
 .icon-button.success {
   background: #edf7f1;
   border-color: #b7d7c3;
@@ -757,6 +800,11 @@ textarea {
   gap: 8px;
 }
 
+.compact-action {
+  width: auto;
+  min-width: 150px;
+}
+
 .action-button:disabled,
 select:disabled {
   cursor: not-allowed;
@@ -803,6 +851,16 @@ select:disabled {
   display: grid;
   place-items: center;
   font-weight: 800;
+  overflow: hidden;
+}
+
+.avatar img,
+.large-avatar img,
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .avatar {
@@ -814,6 +872,19 @@ select:disabled {
   width: 76px;
   height: 76px;
   font-size: 30px;
+}
+
+.avatar-preview {
+  width: 70px;
+  height: 70px;
+  background: #263447;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 800;
+  overflow: hidden;
+  flex: 0 0 auto;
 }
 
 .member-card span {
@@ -836,6 +907,15 @@ select:disabled {
 
 .profile-header span {
   color: #64748b;
+}
+
+.profile-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-edit-button {
+  flex: 0 0 auto;
 }
 
 .profile-list {
@@ -957,6 +1037,79 @@ select:disabled {
   font-size: 13px;
 }
 
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(15, 23, 42, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.modal-card {
+  width: min(620px, 100%);
+  max-height: min(86vh, 820px);
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #d7dde5;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  padding: 18px;
+}
+
+.modal-card.wide-modal {
+  width: min(760px, 100%);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #d7dde5;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.modal-tools,
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal-tools {
+  color: #8b1e2d;
+}
+
+.modal-actions {
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #d7dde5;
+  background: #f8fafc;
+}
+
+.avatar-fields {
+  flex: 1;
+}
+
+.modal-team-summary {
+  margin-bottom: 2px;
+}
+
 @media (max-width: 1180px) {
   .hall-grid,
   .post-grid,
@@ -993,9 +1146,20 @@ select:disabled {
   .institution-bar,
   .user-bar,
   .section-heading,
-  .board-heading {
+  .board-heading,
+  .profile-header {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .toolbar-button,
+  .profile-edit-button {
+    width: 100%;
   }
 
   .institution-bar,
@@ -1032,5 +1196,28 @@ select:disabled {
   .application-row,
   .profile-list {
     grid-template-columns: 1fr;
+  }
+
+  .modal-backdrop {
+    align-items: start;
+    padding: 12px;
+    overflow: auto;
+  }
+
+  .modal-card {
+    max-height: none;
+    margin: 12px 0;
+  }
+
+  .modal-header,
+  .modal-actions,
+  .avatar-editor {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .modal-actions .secondary-button,
+  .modal-actions .action-button {
+    width: 100%;
   }
 }

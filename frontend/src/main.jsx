@@ -21,6 +21,7 @@ import {
 import './styles.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE || `${window.location.protocol}//${window.location.hostname}:8081/api`
+const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
 
 const fallback = {
   users: [
@@ -322,6 +323,9 @@ function App() {
   const [notice, setNotice] = React.useState('')
   const [loginForm, setLoginForm] = React.useState({ username: 'linyu', password: '123456' })
   const [registerForm, setRegisterForm] = React.useState({ username: '', password: '', name: '', school: '', grade: '2024级' })
+  const [composeOpen, setComposeOpen] = React.useState(false)
+  const [applyOpen, setApplyOpen] = React.useState(false)
+  const [applyTeamId, setApplyTeamId] = React.useState(null)
   const [draftPost, setDraftPost] = React.useState({
     title: '全国数模队伍补充招募论文队友',
     body: '队伍正在准备全国大学生数学建模竞赛，希望补充一名能够参与模型分析、论文表达和赛前训练的同学。',
@@ -364,6 +368,7 @@ function App() {
     )
   const selectedPost = filteredPosts.find((post) => post.id === selectedPostId) || filteredPosts[0] || null
   const selectedTeam = selectedPost ? teamById(data, selectedPost.teamId) : null
+  const applyTargetTeam = applyTeamId ? data.teams.find((team) => team.id === applyTeamId) : selectedTeam
   const showSearch = view === 'hall' || view === 'posts'
 
   const upsertUser = (user) => {
@@ -480,7 +485,7 @@ function App() {
       skillTags: splitTags(profile.skillTagsText),
       interests: splitTags(profile.interestsText)
     }
-    const localUser = { ...currentUser, ...payload }
+    const localUser = { ...currentUser, ...payload, avatar: profile.avatar, avatarText: profile.avatarText || avatarLabel(profile) }
     upsertUser(localUser)
     setNotice('个人资料已保存')
     try {
@@ -490,11 +495,31 @@ function App() {
         body: JSON.stringify(payload)
       })
       if (response.ok) {
-        upsertUser(await response.json())
+        const savedUser = await response.json()
+        upsertUser({ ...savedUser, avatar: localUser.avatar, avatarText: localUser.avatarText })
       }
     } catch {
       setSource('演示数据')
     }
+  }
+
+  const openComposeModal = () => {
+    const managedTeams = data.teams.filter((team) => team.leaderId === currentUserId)
+    if (managedTeams.length > 0) {
+      const targetTeam = managedTeams.find((team) => team.id === Number(draftPost.teamId)) || managedTeams[0]
+      setDraftPost((old) => ({ ...old, teamId: targetTeam.id, categoryId: targetTeam.categoryId }))
+    }
+    setComposeOpen(true)
+  }
+
+  const openApplyModal = (teamId) => {
+    const targetTeam = data.teams.find((team) => team.id === Number(teamId))
+    if (!targetTeam) {
+      setNotice('请先选择一个队伍')
+      return
+    }
+    setApplyTeamId(targetTeam.id)
+    setApplyOpen(true)
   }
 
   const createPost = async () => {
@@ -523,6 +548,7 @@ function App() {
     setCategoryId(String(payload.categoryId))
     setQuery('')
     setView('posts')
+    setComposeOpen(false)
     setNotice('招募帖已发布')
     try {
       await fetch(`${API_BASE}/posts`, {
@@ -539,7 +565,7 @@ function App() {
     const targetTeam = data.teams.find((team) => team.id === Number(teamId))
     if (!targetTeam) {
       setNotice('请先选择一个队伍')
-      return
+      return false
     }
     const alreadyMember = data.members.some((member) => member.teamId === targetTeam.id && member.userId === currentUserId)
     const alreadyPending = data.applications.some(
@@ -547,11 +573,11 @@ function App() {
     )
     if (alreadyMember) {
       setNotice('你已经在该队伍中')
-      return
+      return false
     }
     if (alreadyPending) {
       setNotice('你已提交过该队伍的待审核申请')
-      return
+      return false
     }
     const payload = { userId: currentUserId, reason: draftApplication }
     const localApplication = {
@@ -582,6 +608,7 @@ function App() {
     } catch {
       setSource('演示数据')
     }
+    return true
   }
 
   const reviewApplication = async (applicationId, status) => {
@@ -677,6 +704,12 @@ function App() {
               <Search size={18} />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索比赛、学校、队伍、帖子或技能" />
             </div>
+            {view === 'posts' && (
+              <button className="toolbar-button" onClick={openComposeModal}>
+                <MessageSquarePlus size={18} />
+                发布招募令
+              </button>
+            )}
           </div>
         )}
 
@@ -709,14 +742,8 @@ function App() {
             setCategoryId={setCategoryId}
             selectedPost={selectedPost}
             selectedTeam={selectedTeam}
-            currentUser={currentUser}
             setSelectedPostId={setSelectedPostId}
-            draftPost={draftPost}
-            setDraftPost={setDraftPost}
-            draftApplication={draftApplication}
-            setDraftApplication={setDraftApplication}
-            createPost={createPost}
-            applyToTeam={applyToTeam}
+            openApplyModal={openApplyModal}
           />
         )}
 
@@ -744,6 +771,37 @@ function App() {
         )}
 
         {view === 'admin' && <AdminView data={data} />}
+
+        {composeOpen && (
+          <PostComposeModal
+            data={data}
+            currentUser={currentUser}
+            draftPost={draftPost}
+            setDraftPost={setDraftPost}
+            createPost={createPost}
+            onClose={() => setComposeOpen(false)}
+          />
+        )}
+
+        {applyOpen && (
+          <ApplyModal
+            team={applyTargetTeam}
+            currentUser={currentUser}
+            draftApplication={draftApplication}
+            setDraftApplication={setDraftApplication}
+            onClose={() => {
+              setApplyOpen(false)
+              setApplyTeamId(null)
+            }}
+            onSubmit={async () => {
+              const submitted = await applyToTeam(applyTargetTeam?.id)
+              if (submitted) {
+                setApplyOpen(false)
+                setApplyTeamId(null)
+              }
+            }}
+          />
+        )}
       </main>
     </div>
   )
@@ -837,18 +895,11 @@ function PostsView({
   setCategoryId,
   selectedPost,
   selectedTeam,
-  currentUser,
   setSelectedPostId,
-  draftPost,
-  setDraftPost,
-  draftApplication,
-  setDraftApplication,
-  createPost,
-  applyToTeam
+  openApplyModal
 }) {
   const leader = selectedTeam ? userById(data, selectedTeam.leaderId) : null
   const teamMembers = selectedTeam ? data.members.filter((member) => member.teamId === selectedTeam.id) : []
-  const managedTeams = data.teams.filter((team) => team.leaderId === currentUser.id)
   const hasSelection = Boolean(selectedPost && selectedTeam)
   return (
     <section className="view-grid post-grid">
@@ -920,46 +971,70 @@ function PostsView({
               <strong>招募需求</strong>
               <span>{selectedTeam.requirements}</span>
             </div>
+            <div className="detail-actions">
+              <button className="action-button compact-action" onClick={() => openApplyModal(selectedTeam.id)}>
+                <ClipboardList size={18} />
+                申请加入该队伍
+              </button>
+            </div>
           </>
         )}
       </section>
+    </section>
+  )
+}
 
-      <div className="side-stack">
-        <section className="work-surface apply-pane">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">{currentUser.name}</p>
-              <h2>申请加入</h2>
-            </div>
-            <ClipboardList size={20} />
+function ModalShell({ title, eyebrow, icon, size = '', onClose, children }) {
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
+    >
+      <section className={`modal-card ${size}`} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-header">
+          <div>
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+            <h2>{title}</h2>
           </div>
-          <p className="muted-line">{selectedTeam ? `申请将发送给「${selectedTeam.name}」队长审核。` : '请先选择一个招募帖子。'}</p>
-          <textarea value={draftApplication} onChange={(event) => setDraftApplication(event.target.value)} rows={5} />
-          <button className="action-button" onClick={() => applyToTeam(selectedTeam?.id)} disabled={!selectedTeam}>
-            <ClipboardList size={18} />
-            提交申请
-          </button>
-        </section>
+          <div className="modal-tools">
+            {icon}
+            <button className="icon-button" onClick={onClose} title="关闭">
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+        {children}
+      </section>
+    </div>
+  )
+}
 
-        <section className="work-surface compose-pane">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">队长发帖</p>
-              <h2>发布招募令</h2>
-            </div>
-            <MessageSquarePlus size={20} />
-          </div>
+function PostComposeModal({ data, currentUser, draftPost, setDraftPost, createPost, onClose }) {
+  const managedTeams = data.teams.filter((team) => team.leaderId === currentUser.id)
+  const selectedTeamId = managedTeams.some((team) => team.id === Number(draftPost.teamId)) ? draftPost.teamId : ''
+
+  return (
+    <ModalShell title="发布招募令" eyebrow="组队广场" icon={<MessageSquarePlus size={20} />} size="wide-modal" onClose={onClose}>
+      {managedTeams.length === 0 ? (
+        <div className="empty-state">当前账号没有可发布招募令的队伍。</div>
+      ) : (
+        <div className="form-grid">
           <label>
             标题
             <input value={draftPost.title} onChange={(event) => setDraftPost({ ...draftPost, title: event.target.value })} />
           </label>
           <label>
             正文
-            <textarea value={draftPost.body} onChange={(event) => setDraftPost({ ...draftPost, body: event.target.value })} rows={4} />
+            <textarea value={draftPost.body} onChange={(event) => setDraftPost({ ...draftPost, body: event.target.value })} rows={6} />
           </label>
           <div className="two-fields">
             <label>
-              方向
+              竞赛方向
               <select value={draftPost.categoryId} onChange={(event) => setDraftPost({ ...draftPost, categoryId: Number(event.target.value) })}>
                 {data.categories.map((category) => (
                   <option value={category.id} key={category.id}>
@@ -969,14 +1044,13 @@ function PostsView({
               </select>
             </label>
             <label>
-              队伍
+              关联队伍
               <select
-                value={draftPost.teamId}
+                value={selectedTeamId}
                 onChange={(event) => {
                   const team = data.teams.find((item) => item.id === Number(event.target.value))
                   setDraftPost({ ...draftPost, teamId: Number(event.target.value), categoryId: team?.categoryId || draftPost.categoryId })
                 }}
-                disabled={managedTeams.length === 0}
               >
                 {managedTeams.map((team) => (
                   <option value={team.id} key={team.id}>
@@ -986,13 +1060,52 @@ function PostsView({
               </select>
             </label>
           </div>
-          <button className="action-button" onClick={createPost} disabled={managedTeams.length === 0}>
-            <MessageSquarePlus size={18} />
-            发布招募令
-          </button>
-        </section>
-      </div>
-    </section>
+          <div className="modal-actions">
+            <button className="secondary-button" onClick={onClose}>
+              取消
+            </button>
+            <button className="action-button compact-action" onClick={createPost} disabled={!selectedTeamId}>
+              <MessageSquarePlus size={18} />
+              发布招募令
+            </button>
+          </div>
+        </div>
+      )}
+    </ModalShell>
+  )
+}
+
+function ApplyModal({ team, currentUser, draftApplication, setDraftApplication, onSubmit, onClose }) {
+  return (
+    <ModalShell title="提交入队申请" eyebrow={currentUser.name} icon={<ClipboardList size={20} />} onClose={onClose}>
+      {!team ? (
+        <div className="empty-state">请先选择一个招募帖子。</div>
+      ) : (
+        <div className="form-grid">
+          <div className="linked-team modal-team-summary">
+            <div>
+              <p className="eyebrow">申请队伍</p>
+              <strong>{team.name}</strong>
+              <span>{team.competition}</span>
+            </div>
+            <span className={team.status === '招募中' ? 'status-pill live' : 'status-pill'}>{team.status}</span>
+          </div>
+          <label>
+            申请内容
+            <textarea value={draftApplication} onChange={(event) => setDraftApplication(event.target.value)} rows={6} />
+          </label>
+          <div className="modal-actions">
+            <button className="secondary-button" onClick={onClose}>
+              取消
+            </button>
+            <button className="action-button compact-action" onClick={onSubmit} disabled={!draftApplication.trim()}>
+              <ClipboardList size={18} />
+              提交申请
+            </button>
+          </div>
+        </div>
+      )}
+    </ModalShell>
   )
 }
 
@@ -1185,7 +1298,13 @@ function AuthView({ authMode, setAuthMode, loginForm, setLoginForm, registerForm
               </label>
               <label>
                 年级
-                <input value={registerForm.grade} onChange={(event) => setRegisterForm({ ...registerForm, grade: event.target.value })} />
+                <select value={registerForm.grade} onChange={(event) => setRegisterForm({ ...registerForm, grade: event.target.value })}>
+                  {GRADE_OPTIONS.map((grade) => (
+                    <option value={grade} key={grade}>
+                      {grade}
+                    </option>
+                  ))}
+                </select>
               </label>
             </div>
             <label>
@@ -1205,21 +1324,28 @@ function AuthView({ authMode, setAuthMode, loginForm, setLoginForm, registerForm
 
 function ProfileView({ data, currentUser, updateProfile }) {
   const [profileForm, setProfileForm] = React.useState(() => profileToForm(currentUser))
+  const [editOpen, setEditOpen] = React.useState(false)
 
   React.useEffect(() => {
     setProfileForm(profileToForm(currentUser))
-  }, [currentUser.id])
+  }, [currentUser.id, currentUser.avatar, currentUser.avatarText])
 
   return (
     <section className="view-grid profile-grid">
       <section className="work-surface profile-main">
         <div className="profile-header">
-          <div className="large-avatar">{currentUser.name.slice(0, 1)}</div>
-          <div>
+          <div className="large-avatar">
+            <AvatarContent user={currentUser} />
+          </div>
+          <div className="profile-identity">
             <p className="eyebrow">{currentUser.username} · {currentUser.grade}</p>
             <h2>{currentUser.name}</h2>
             <span>{currentUser.school} · {currentUser.major}</span>
           </div>
+          <button className="secondary-button profile-edit-button" onClick={() => setEditOpen(true)}>
+            <Save size={18} />
+            修改个人信息
+          </button>
         </div>
         <dl className="profile-list">
           <dt>个人简介</dt>
@@ -1231,67 +1357,6 @@ function ProfileView({ data, currentUser, updateProfile }) {
           <dt>联系方式</dt>
           <dd>{currentUser.contact}</dd>
         </dl>
-      </section>
-      <section className="work-surface profile-editor">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">资料维护</p>
-            <h2>编辑个人信息</h2>
-          </div>
-          <Save size={20} />
-        </div>
-        <div className="form-grid">
-          <div className="two-fields">
-            <label>
-              姓名
-              <input value={profileForm.name} onChange={(event) => setProfileForm({ ...profileForm, name: event.target.value })} />
-            </label>
-            <label>
-              年级
-              <input value={profileForm.grade} onChange={(event) => setProfileForm({ ...profileForm, grade: event.target.value })} />
-            </label>
-          </div>
-          <div className="two-fields">
-            <label>
-              学校
-              <input value={profileForm.school} onChange={(event) => setProfileForm({ ...profileForm, school: event.target.value })} />
-            </label>
-            <label>
-              专业
-              <input value={profileForm.major} onChange={(event) => setProfileForm({ ...profileForm, major: event.target.value })} />
-            </label>
-          </div>
-          <label>
-            联系方式
-            <input value={profileForm.contact} onChange={(event) => setProfileForm({ ...profileForm, contact: event.target.value })} />
-          </label>
-          <label>
-            个人简介
-            <textarea rows={3} value={profileForm.bio} onChange={(event) => setProfileForm({ ...profileForm, bio: event.target.value })} />
-          </label>
-          <label>
-            技能描述
-            <textarea rows={3} value={profileForm.skills} onChange={(event) => setProfileForm({ ...profileForm, skills: event.target.value })} />
-          </label>
-          <label>
-            招募/求队友描述
-            <textarea rows={3} value={profileForm.recruitNote} onChange={(event) => setProfileForm({ ...profileForm, recruitNote: event.target.value })} />
-          </label>
-          <div className="two-fields">
-            <label>
-              技能标签
-              <input value={profileForm.skillTagsText} onChange={(event) => setProfileForm({ ...profileForm, skillTagsText: event.target.value })} />
-            </label>
-            <label>
-              竞赛兴趣
-              <input value={profileForm.interestsText} onChange={(event) => setProfileForm({ ...profileForm, interestsText: event.target.value })} />
-            </label>
-          </div>
-          <button className="action-button" onClick={() => updateProfile(profileForm)}>
-            <Save size={18} />
-            保存资料
-          </button>
-        </div>
       </section>
       <section className="work-surface">
         <div className="section-heading">
@@ -1333,7 +1398,107 @@ function ProfileView({ data, currentUser, updateProfile }) {
             })}
         </div>
       </section>
+      {editOpen && (
+        <ProfileEditModal
+          profileForm={profileForm}
+          setProfileForm={setProfileForm}
+          onClose={() => setEditOpen(false)}
+          onSave={async () => {
+            await updateProfile(profileForm)
+            setEditOpen(false)
+          }}
+        />
+      )}
     </section>
+  )
+}
+
+function ProfileEditModal({ profileForm, setProfileForm, onClose, onSave }) {
+  return (
+    <ModalShell title="修改个人信息" eyebrow="资料维护" icon={<Save size={20} />} size="wide-modal" onClose={onClose}>
+      <div className="form-grid">
+        <div className="avatar-editor">
+          <div className="avatar-preview">
+            <AvatarContent user={profileForm} />
+          </div>
+          <div className="two-fields avatar-fields">
+            <label>
+              头像图片地址
+              <input value={profileForm.avatar} onChange={(event) => setProfileForm({ ...profileForm, avatar: event.target.value })} />
+            </label>
+            <label>
+              头像文字
+              <input
+                value={profileForm.avatarText}
+                maxLength={2}
+                onChange={(event) => setProfileForm({ ...profileForm, avatarText: event.target.value })}
+              />
+            </label>
+          </div>
+        </div>
+        <div className="two-fields">
+          <label>
+            姓名
+            <input value={profileForm.name} onChange={(event) => setProfileForm({ ...profileForm, name: event.target.value })} />
+          </label>
+          <label>
+            年级
+            <select value={profileForm.grade} onChange={(event) => setProfileForm({ ...profileForm, grade: event.target.value })}>
+              {GRADE_OPTIONS.map((grade) => (
+                <option value={grade} key={grade}>
+                  {grade}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="two-fields">
+          <label>
+            学校
+            <input value={profileForm.school} onChange={(event) => setProfileForm({ ...profileForm, school: event.target.value })} />
+          </label>
+          <label>
+            专业
+            <input value={profileForm.major} onChange={(event) => setProfileForm({ ...profileForm, major: event.target.value })} />
+          </label>
+        </div>
+        <label>
+          联系方式
+          <input value={profileForm.contact} onChange={(event) => setProfileForm({ ...profileForm, contact: event.target.value })} />
+        </label>
+        <label>
+          个人简介
+          <textarea rows={3} value={profileForm.bio} onChange={(event) => setProfileForm({ ...profileForm, bio: event.target.value })} />
+        </label>
+        <label>
+          技能描述
+          <textarea rows={3} value={profileForm.skills} onChange={(event) => setProfileForm({ ...profileForm, skills: event.target.value })} />
+        </label>
+        <label>
+          招募/求队友描述
+          <textarea rows={3} value={profileForm.recruitNote} onChange={(event) => setProfileForm({ ...profileForm, recruitNote: event.target.value })} />
+        </label>
+        <div className="two-fields">
+          <label>
+            技能标签
+            <input value={profileForm.skillTagsText} onChange={(event) => setProfileForm({ ...profileForm, skillTagsText: event.target.value })} />
+          </label>
+          <label>
+            竞赛兴趣
+            <input value={profileForm.interestsText} onChange={(event) => setProfileForm({ ...profileForm, interestsText: event.target.value })} />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button className="secondary-button" onClick={onClose}>
+            取消
+          </button>
+          <button className="action-button compact-action" onClick={onSave}>
+            <Save size={18} />
+            保存资料
+          </button>
+        </div>
+      </div>
+    </ModalShell>
   )
 }
 
@@ -1434,6 +1599,20 @@ function PostRow({ data, post, active, onClick }) {
   )
 }
 
+function AvatarContent({ user }) {
+  const avatar = String(user.avatar || '').trim()
+  const [imageFailed, setImageFailed] = React.useState(false)
+
+  React.useEffect(() => {
+    setImageFailed(false)
+  }, [avatar])
+
+  if (avatar && !imageFailed) {
+    return <img src={avatar} alt="" onError={() => setImageFailed(true)} />
+  }
+  return avatarLabel(user)
+}
+
 function Metric({ label, value, tone }) {
   return (
     <div className={`metric ${tone}`}>
@@ -1474,8 +1653,14 @@ function categoryColor(data, id) {
   return data.categories.find((category) => category.id === id)?.color || '#64748b'
 }
 
+function avatarLabel(user) {
+  return String(user.avatarText || user.name || user.username || '?').trim().slice(0, 2) || '?'
+}
+
 function profileToForm(user) {
   return {
+    avatar: user.avatar || '',
+    avatarText: avatarLabel(user),
     name: user.name || '',
     school: user.school || '',
     grade: user.grade || '',
