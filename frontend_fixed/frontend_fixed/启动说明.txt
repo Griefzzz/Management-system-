@@ -2,14 +2,14 @@
 
 1. 启动后端：
    cd backend
-   APP_STORAGE=memory SERVER_PORT=8081 java -jar target/competition-teamup-0.0.1-SNAPSHOT.jar
+   MYSQL_USERNAME=root MYSQL_PASSWORD=你的密码 bash start-mysql-space.sh
 
    Windows PowerShell：
    cd backend
-   $env:APP_STORAGE="memory"; $env:SERVER_PORT="8081"; java -jar target/competition-teamup-0.0.1-SNAPSHOT.jar
+   $env:MYSQL_USERNAME="root"; $env:MYSQL_PASSWORD="你的密码"; bash start-mysql-space.sh
 
 2. 启动前端：
-   cd frontend_fixed
+   cd frontend_fixed/frontend_fixed
    npm install
    npm run dev
 

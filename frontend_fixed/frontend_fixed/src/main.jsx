@@ -29,724 +29,47 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 const ADMIN_PASSWORD = '123'
 const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
 
-const fallback = {
-  users: [
-    {
-      id: 1,
-      username: 'linyu',
-      role: 'USER',
-      name: '林雨',
-      school: '东湖大学',
-      grade: '2023级',
-      major: '信息管理与信息系统',
-      contact: 'linyu@example.com',
-      bio: '做过校级数据分析项目，偏好结构清晰的团队协作。',
-      skills: 'Python、Excel、SQL、论文排版、数据可视化',
-      recruitNote: '想找数学建模队友，希望队友能稳定沟通，最好有人擅长建模或论文。',
-      skillTags: ['Python', 'SQL', '论文'],
-      interests: ['数学建模', '创新创业'],
-      enabled: true
-    },
-    {
-      id: 2,
-      username: 'chenhao',
-      role: 'USER',
-      name: '陈浩',
-      school: '东湖大学',
-      grade: '2022级',
-      major: '软件工程',
-      contact: 'chenhao@example.com',
-      bio: '算法和后端开发经验较多，能承担工程实现。',
-      skills: 'Java、Spring Boot、算法、MySQL、React',
-      recruitNote: '正在招募程序设计/软件创新方向队友，缺一位会前端展示的同学。',
-      skillTags: ['Java', '算法', 'React'],
-      interests: ['程序设计'],
-      enabled: true
-    },
-    {
-      id: 3,
-      username: 'tangxi',
-      role: 'USER',
-      name: '唐溪',
-      school: '南城理工大学',
-      grade: '2024级',
-      major: '电子信息工程',
-      contact: 'tangxi@example.com',
-      bio: '喜欢硬件和嵌入式，能做传感器调试。',
-      skills: 'Arduino、STM32、PCB、C语言',
-      recruitNote: '希望加入电子设计队伍，能承担硬件搭建和测试记录。',
-      skillTags: ['STM32', '硬件', 'C语言'],
-      interests: ['电子设计'],
-      enabled: true
-    },
-    {
-      id: 4,
-      username: 'zhaomin',
-      role: 'USER',
-      name: '赵敏',
-      school: '江北财经学院',
-      grade: '2023级',
-      major: '工商管理',
-      contact: 'zhaomin@example.com',
-      bio: '擅长商业模式分析和路演 PPT。',
-      skills: '商业计划书、市场调研、PPT、路演',
-      recruitNote: '寻找创新创业项目队伍，最好产品方向明确。',
-      skillTags: ['市场调研', 'PPT', '路演'],
-      interests: ['创新创业'],
-      enabled: true
-    },
-    {
-      id: 5,
-      username: 'wangyue',
-      role: 'USER',
-      name: '王悦',
-      school: '东湖大学',
-      grade: '2024级',
-      major: '英语',
-      contact: 'wangyue@example.com',
-      bio: '英语表达和资料检索能力较好。',
-      skills: '英语写作、翻译、演讲、资料检索',
-      recruitNote: '可加入外语类或创新创业路演队伍，负责英文材料。',
-      skillTags: ['英语写作', '演讲', '资料检索'],
-      interests: ['外语与文科', '创新创业'],
-      enabled: true
-    },
-    {
-      id: 6,
-      username: 'admin',
-      role: 'ADMIN',
-      name: '系统管理员',
-      school: '平台管理中心',
-      grade: '教师',
-      major: '管理信息系统',
-      contact: 'admin@example.com',
-      bio: '负责平台数据、帖子、用户与队伍维护。',
-      skills: '系统管理、数据统计、内容审核',
-      recruitNote: '维护竞赛组队平台秩序。',
-      skillTags: ['管理', '统计', '审核'],
-      interests: ['数学建模', '程序设计', '创新创业'],
-      enabled: true
-    }
-  ],
-  categories: [
-    { id: 1, name: '数学建模', description: '适合建模、编程、论文写作协同的竞赛方向。', color: '#2563eb' },
-    { id: 2, name: '程序设计', description: '算法、工程开发、软件创新相关竞赛。', color: '#16a34a' },
-    { id: 3, name: '创新创业', description: '商业计划、产品设计、路演展示与市场分析。', color: '#f59e0b' },
-    { id: 4, name: '电子设计', description: '硬件调试、嵌入式、传感器与工程实现。', color: '#dc2626' },
-    { id: 5, name: '外语与文科', description: '外语、传播、调研、案例分析与文科竞赛。', color: '#7c3aed' }
-  ],
-  teams: [
-    {
-      id: 1,
-      name: '东湖数模冲刺队',
-      leaderId: 1,
-      categoryId: 1,
-      school: '东湖大学',
-      competition: '全国大学生数学建模竞赛',
-      teacher: '周老师',
-      description: '队伍已完成往年赛题训练，准备围绕优化模型和数据分析方向冲刺。',
-      requirements: '缺一位擅长建模推导或论文写作的同学，能接受赛前集中训练。',
-      maxMembers: 3,
-      status: '招募中',
-      views: 186,
-      createdAt: '2026-06-12 10:20'
-    },
-    {
-      id: 2,
-      name: '云端软件工坊',
-      leaderId: 2,
-      categoryId: 2,
-      school: '东湖大学',
-      competition: '中国大学生计算机设计大赛',
-      teacher: '刘老师',
-      description: '计划开发面向校园服务的数据管理类应用，已有后端和产品方案。',
-      requirements: '招募前端同学，熟悉 React 或有界面设计经验优先。',
-      maxMembers: 4,
-      status: '招募中',
-      views: 223,
-      createdAt: '2026-06-15 15:40'
-    },
-    {
-      id: 3,
-      name: '智造传感小组',
-      leaderId: 3,
-      categoryId: 4,
-      school: '南城理工大学',
-      competition: '全国大学生电子设计竞赛',
-      teacher: '黄老师',
-      description: '项目方向为低功耗环境监测终端，已有硬件方案草图。',
-      requirements: '需要一名会嵌入式 C 或数据可视化的队友。',
-      maxMembers: 4,
-      status: '招募中',
-      views: 121,
-      createdAt: '2026-06-16 09:15'
-    },
-    {
-      id: 4,
-      name: '启航商业计划队',
-      leaderId: 4,
-      categoryId: 3,
-      school: '江北财经学院',
-      competition: '互联网+大学生创新创业大赛',
-      teacher: '孙老师',
-      description: '围绕校园二手循环平台打磨商业计划和路演材料。',
-      requirements: '欢迎会市场调研、财务测算、视觉设计的同学加入。',
-      maxMembers: 6,
-      status: '招募中',
-      views: 174,
-      createdAt: '2026-06-17 20:10'
-    },
-    {
-      id: 5,
-      name: '跨文化表达小队',
-      leaderId: 5,
-      categoryId: 5,
-      school: '东湖大学',
-      competition: '全国大学生英语竞赛',
-      teacher: '李老师',
-      description: '准备英语演讲与案例分析方向，重视材料打磨和表达训练。',
-      requirements: '希望找到擅长案例分析或视频剪辑的同学。',
-      maxMembers: 3,
-      status: '已满员',
-      views: 88,
-      createdAt: '2026-06-10 18:30'
-    },
-    {
-      id: 6,
-      name: '数据洞察数模队',
-      leaderId: 1,
-      categoryId: 1,
-      school: '东湖大学',
-      competition: '全国大学生统计建模大赛',
-      teacher: '郑老师',
-      description: '围绕城市消费数据和公共服务评价建立分析模型，已有数据清洗方案。',
-      requirements: '招募熟悉统计分析、Python 可视化或论文写作的同学。',
-      maxMembers: 3,
-      status: '招募中',
-      views: 142,
-      createdAt: '2026-06-18 16:20'
-    },
-    {
-      id: 7,
-      name: '算法攻坚训练队',
-      leaderId: 2,
-      categoryId: 2,
-      school: '东湖大学',
-      competition: 'ICPC 程序设计竞赛',
-      teacher: '何老师',
-      description: '队伍每周进行算法专题训练，重点准备图论、动态规划和模拟题。',
-      requirements: '希望补充一位能稳定刷题、记录题解并参与赛后复盘的队友。',
-      maxMembers: 3,
-      status: '招募中',
-      views: 267,
-      createdAt: '2026-06-19 09:10'
-    },
-    {
-      id: 8,
-      name: '星火创业实践队',
-      leaderId: 4,
-      categoryId: 3,
-      school: '江北财经学院',
-      competition: '挑战杯大学生创业计划竞赛',
-      teacher: '马老师',
-      description: '项目关注社区助老服务平台，已完成初步商业模式和访谈提纲。',
-      requirements: '需要市场调研、财务测算、路演表达方向的队友共同完善材料。',
-      maxMembers: 6,
-      status: '招募中',
-      views: 198,
-      createdAt: '2026-06-20 08:45'
-    },
-    {
-      id: 9,
-      name: '智能车传感队',
-      leaderId: 3,
-      categoryId: 4,
-      school: '南城理工大学',
-      competition: '全国大学生智能汽车竞赛',
-      teacher: '邱老师',
-      description: '准备智能车视觉识别与路径控制方向，已有基础传感器测试记录。',
-      requirements: '招募会 C 语言、传感器调试或控制算法的同学。',
-      maxMembers: 5,
-      status: '招募中',
-      views: 156,
-      createdAt: '2026-06-20 13:25'
-    },
-    {
-      id: 10,
-      name: '英语演讲共创队',
-      leaderId: 5,
-      categoryId: 5,
-      school: '东湖大学',
-      competition: '外研社国才杯英语演讲大赛',
-      teacher: '沈老师',
-      description: '团队准备围绕文化传播主题打磨演讲稿和问答材料。',
-      requirements: '欢迎擅长资料检索、英文写作、视频剪辑的同学加入。',
-      maxMembers: 4,
-      status: '招募中',
-      views: 119,
-      createdAt: '2026-06-21 10:40'
-    },
-    {
-      id: 11,
-      name: '城市治理建模队',
-      leaderId: 1,
-      categoryId: 1,
-      school: '东湖大学',
-      competition: '美国大学生数学建模竞赛',
-      teacher: '周老师',
-      description: '计划研究城市交通韧性评价，已整理近三年公开数据源。',
-      requirements: '需要一位能做模型假设、英文摘要或图表表达的队友。',
-      maxMembers: 3,
-      status: '招募中',
-      views: 231,
-      createdAt: '2026-06-21 15:05'
-    },
-    {
-      id: 12,
-      name: '低代码校园服务队',
-      leaderId: 2,
-      categoryId: 2,
-      school: '东湖大学',
-      competition: '中国软件杯大学生软件设计大赛',
-      teacher: '刘老师',
-      description: '项目方向为校园事务低代码配置平台，已有需求文档和数据库草图。',
-      requirements: '招募前端交互、测试文档或产品原型方向队友。',
-      maxMembers: 5,
-      status: '招募中',
-      views: 306,
-      createdAt: '2026-06-22 09:35'
-    },
-    {
-      id: 13,
-      name: '绿色能源商业队',
-      leaderId: 4,
-      categoryId: 3,
-      school: '江北财经学院',
-      competition: '全国大学生节能减排社会实践与科技竞赛',
-      teacher: '孙老师',
-      description: '围绕校园节能数据监测和低碳积分机制设计商业化方案。',
-      requirements: '需要会调研问卷、成本测算或展示设计的同学。',
-      maxMembers: 5,
-      status: '招募中',
-      views: 164,
-      createdAt: '2026-06-22 14:15'
-    },
-    {
-      id: 14,
-      name: '物联网终端实验队',
-      leaderId: 3,
-      categoryId: 4,
-      school: '南城理工大学',
-      competition: '全国大学生物联网设计竞赛',
-      teacher: '黄老师',
-      description: '准备做宿舍安全监测终端，已完成传感器选型和接口梳理。',
-      requirements: '招募熟悉嵌入式开发、前端看板或测试记录的队友。',
-      maxMembers: 4,
-      status: '招募中',
-      views: 143,
-      createdAt: '2026-06-22 19:00'
-    },
-    {
-      id: 15,
-      name: '新媒体传播案例队',
-      leaderId: 5,
-      categoryId: 5,
-      school: '东湖大学',
-      competition: '全国大学生广告艺术大赛',
-      teacher: '李老师',
-      description: '围绕地方文旅品牌做整合传播方案，已有选题和资料库。',
-      requirements: '需要文案策划、视觉排版、短视频脚本方向的同学。',
-      maxMembers: 5,
-      status: '招募中',
-      views: 177,
-      createdAt: '2026-06-23 08:50'
-    },
-    {
-      id: 16,
-      name: '金融风控建模队',
-      leaderId: 1,
-      categoryId: 1,
-      school: '东湖大学',
-      competition: '全国大学生金融科技创新竞赛',
-      teacher: '郑老师',
-      description: '计划构建小微企业信用评分模型，已有样例数据和指标体系。',
-      requirements: '招募熟悉统计建模、机器学习或论文表达的同学。',
-      maxMembers: 3,
-      status: '招募中',
-      views: 209,
-      createdAt: '2026-06-23 11:30'
-    },
-    {
-      id: 17,
-      name: '开源工具开发队',
-      leaderId: 2,
-      categoryId: 2,
-      school: '东湖大学',
-      competition: '蓝桥杯软件赛',
-      teacher: '何老师',
-      description: '准备开发一套面向课程作业管理的轻量工具，重视工程规范和展示效果。',
-      requirements: '欢迎 Java、React、接口测试或部署经验的同学加入。',
-      maxMembers: 4,
-      status: '招募中',
-      views: 188,
-      createdAt: '2026-06-23 16:45'
-    },
-    {
-      id: 18,
-      name: '公益项目路演队',
-      leaderId: 4,
-      categoryId: 3,
-      school: '江北财经学院',
-      competition: '中国国际大学生创新大赛',
-      teacher: '马老师',
-      description: '项目关注校园公益服务数字化，已有用户访谈和初版路演结构。',
-      requirements: '招募会 PPT 设计、财务预测、问卷分析的同学。',
-      maxMembers: 6,
-      status: '招募中',
-      views: 132,
-      createdAt: '2026-06-24 09:05'
-    },
-    {
-      id: 19,
-      name: 'PCB快速验证队',
-      leaderId: 3,
-      categoryId: 4,
-      school: '南城理工大学',
-      competition: '电子设计竞赛校赛',
-      teacher: '邱老师',
-      description: '围绕便携式测量模块开展原型验证，已有电路方案和采购清单。',
-      requirements: '需要会 PCB 绘制、焊接调试或实验报告整理的队友。',
-      maxMembers: 4,
-      status: '招募中',
-      views: 97,
-      createdAt: '2026-06-24 13:35'
-    },
-    {
-      id: 20,
-      name: '双语案例研究队',
-      leaderId: 5,
-      categoryId: 5,
-      school: '东湖大学',
-      competition: '商务英语实践大赛',
-      teacher: '沈老师',
-      description: '准备分析跨境电商案例，已确定研究对象和展示框架。',
-      requirements: '需要英文材料整理、案例分析、演示设计方向的队友。',
-      maxMembers: 4,
-      status: '招募中',
-      views: 113,
-      createdAt: '2026-06-24 18:20'
-    }
-  ],
-  members: [
-    { id: 1, teamId: 1, userId: 1, teamRole: '队长', joinedAt: '2026-06-12 10:20' },
-    { id: 2, teamId: 1, userId: 5, teamRole: '成员', joinedAt: '2026-06-13 13:10' },
-    { id: 3, teamId: 2, userId: 2, teamRole: '队长', joinedAt: '2026-06-15 15:40' },
-    { id: 4, teamId: 2, userId: 1, teamRole: '成员', joinedAt: '2026-06-15 21:00' },
-    { id: 5, teamId: 3, userId: 3, teamRole: '队长', joinedAt: '2026-06-16 09:15' },
-    { id: 6, teamId: 4, userId: 4, teamRole: '队长', joinedAt: '2026-06-17 20:10' },
-    { id: 7, teamId: 4, userId: 5, teamRole: '成员', joinedAt: '2026-06-18 11:05' },
-    { id: 8, teamId: 5, userId: 5, teamRole: '队长', joinedAt: '2026-06-10 18:30' },
-    { id: 9, teamId: 5, userId: 4, teamRole: '成员', joinedAt: '2026-06-11 16:25' },
-    { id: 10, teamId: 6, userId: 1, teamRole: '队长', joinedAt: '2026-06-18 16:20' },
-    { id: 11, teamId: 6, userId: 2, teamRole: '成员', joinedAt: '2026-06-18 19:40' },
-    { id: 12, teamId: 7, userId: 2, teamRole: '队长', joinedAt: '2026-06-19 09:10' },
-    { id: 13, teamId: 7, userId: 1, teamRole: '成员', joinedAt: '2026-06-19 18:25' },
-    { id: 14, teamId: 8, userId: 4, teamRole: '队长', joinedAt: '2026-06-20 08:45' },
-    { id: 15, teamId: 8, userId: 5, teamRole: '成员', joinedAt: '2026-06-20 12:30' },
-    { id: 16, teamId: 9, userId: 3, teamRole: '队长', joinedAt: '2026-06-20 13:25' },
-    { id: 17, teamId: 9, userId: 2, teamRole: '成员', joinedAt: '2026-06-20 19:00' },
-    { id: 18, teamId: 10, userId: 5, teamRole: '队长', joinedAt: '2026-06-21 10:40' },
-    { id: 19, teamId: 11, userId: 1, teamRole: '队长', joinedAt: '2026-06-21 15:05' },
-    { id: 20, teamId: 12, userId: 2, teamRole: '队长', joinedAt: '2026-06-22 09:35' },
-    { id: 21, teamId: 12, userId: 5, teamRole: '成员', joinedAt: '2026-06-22 13:20' },
-    { id: 22, teamId: 13, userId: 4, teamRole: '队长', joinedAt: '2026-06-22 14:15' },
-    { id: 23, teamId: 14, userId: 3, teamRole: '队长', joinedAt: '2026-06-22 19:00' },
-    { id: 24, teamId: 14, userId: 1, teamRole: '成员', joinedAt: '2026-06-23 08:10' },
-    { id: 25, teamId: 15, userId: 5, teamRole: '队长', joinedAt: '2026-06-23 08:50' },
-    { id: 26, teamId: 15, userId: 4, teamRole: '成员', joinedAt: '2026-06-23 10:30' },
-    { id: 27, teamId: 16, userId: 1, teamRole: '队长', joinedAt: '2026-06-23 11:30' },
-    { id: 28, teamId: 17, userId: 2, teamRole: '队长', joinedAt: '2026-06-23 16:45' },
-    { id: 29, teamId: 17, userId: 3, teamRole: '成员', joinedAt: '2026-06-24 08:15' },
-    { id: 30, teamId: 18, userId: 4, teamRole: '队长', joinedAt: '2026-06-24 09:05' },
-    { id: 31, teamId: 19, userId: 3, teamRole: '队长', joinedAt: '2026-06-24 13:35' },
-    { id: 32, teamId: 20, userId: 5, teamRole: '队长', joinedAt: '2026-06-24 18:20' }
-  ],
-  posts: [
-    {
-      id: 1,
-      title: '全国数模队伍缺一名建模/论文队友',
-      body: '我们准备参加全国大学生数学建模竞赛，已有 Python 数据处理和论文框架经验。希望招募一位能做模型推导、优化算法或论文表达的同学，赛前每周训练两次。',
-      authorId: 1,
-      teamId: 1,
-      categoryId: 1,
-      views: 315,
-      status: '正常',
-      createdAt: '2026-06-18 09:30',
-      tags: ['数学建模', 'Python', '论文', '招募中']
-    },
-    {
-      id: 2,
-      title: '计算机设计大赛招 React 前端同学',
-      body: '队伍正在做校园竞赛组队平台，后端 Spring Boot 已有基础方案。现在最缺一位能把页面做得清晰、好看、可答辩展示的前端队友。',
-      authorId: 2,
-      teamId: 2,
-      categoryId: 2,
-      views: 402,
-      status: '正常',
-      createdAt: '2026-06-19 14:50',
-      tags: ['程序设计', 'React', 'Spring Boot', '前端']
-    },
-    {
-      id: 3,
-      title: '电子设计队招嵌入式或可视化方向队友',
-      body: '我们的方向是环境监测终端，目前硬件选型基本完成。需要一位能做嵌入式 C、数据展示或测试文档的同学一起推进。',
-      authorId: 3,
-      teamId: 3,
-      categoryId: 4,
-      views: 176,
-      status: '正常',
-      createdAt: '2026-06-20 11:15',
-      tags: ['电子设计', 'STM32', '数据可视化']
-    },
-    {
-      id: 4,
-      title: '互联网+ 项目招市场调研和视觉设计同学',
-      body: '项目方向是校园二手循环平台，已有商业模式草案。希望找到能做问卷分析、竞品调研、PPT 设计或路演表达的队友。',
-      authorId: 4,
-      teamId: 4,
-      categoryId: 3,
-      views: 238,
-      status: '正常',
-      createdAt: '2026-06-21 19:25',
-      tags: ['创新创业', '市场调研', 'PPT', '路演']
-    },
-    {
-      id: 5,
-      title: '英语竞赛案例分析小队招视频剪辑支持',
-      body: '队伍已满员但仍希望找一位外部协作同学帮助视频剪辑和材料润色，适合想积累英语表达类竞赛经验的同学。',
-      authorId: 5,
-      teamId: 5,
-      categoryId: 5,
-      views: 91,
-      status: '正常',
-      createdAt: '2026-06-16 17:45',
-      tags: ['外语', '视频剪辑', '材料润色']
-    },
-    {
-      id: 6,
-      title: '统计建模队招 Python 可视化队友',
-      body: '我们准备参加统计建模大赛，方向是城市消费数据与公共服务评价。已有数据清洗方案，希望补充一位会 Python 可视化或统计分析的同学。',
-      authorId: 1,
-      teamId: 6,
-      categoryId: 1,
-      views: 142,
-      status: '正常',
-      createdAt: '2026-06-18 16:40',
-      tags: ['统计建模', 'Python', '可视化', '招募中']
-    },
-    {
-      id: 7,
-      title: 'ICPC 训练队招算法复盘队友',
-      body: '队伍每周做算法专题训练，准备 ICPC 程序设计竞赛。希望找到能稳定刷题、整理题解、一起复盘的队友。',
-      authorId: 2,
-      teamId: 7,
-      categoryId: 2,
-      views: 267,
-      status: '正常',
-      createdAt: '2026-06-19 09:30',
-      tags: ['ICPC', '算法', '题解', '招募中']
-    },
-    {
-      id: 8,
-      title: '挑战杯创业队招财务测算和路演同学',
-      body: '项目关注社区助老服务平台，已有访谈提纲和商业模式初稿。需要市场调研、财务测算、路演表达方向队友。',
-      authorId: 4,
-      teamId: 8,
-      categoryId: 3,
-      views: 198,
-      status: '正常',
-      createdAt: '2026-06-20 09:00',
-      tags: ['挑战杯', '财务测算', '路演', '调研']
-    },
-    {
-      id: 9,
-      title: '智能车队招控制算法和传感器调试队友',
-      body: '智能车传感队准备视觉识别与路径控制方向，目前已有基础传感器测试记录，缺会 C 语言或控制算法的同学。',
-      authorId: 3,
-      teamId: 9,
-      categoryId: 4,
-      views: 156,
-      status: '正常',
-      createdAt: '2026-06-20 13:45',
-      tags: ['智能车', 'C语言', '控制算法', '传感器']
-    },
-    {
-      id: 10,
-      title: '英语演讲队招资料检索和视频支持',
-      body: '我们围绕文化传播主题准备英语演讲材料，需要能做英文资料检索、演讲稿润色或视频剪辑的同学加入。',
-      authorId: 5,
-      teamId: 10,
-      categoryId: 5,
-      views: 119,
-      status: '正常',
-      createdAt: '2026-06-21 11:00',
-      tags: ['英语演讲', '资料检索', '视频剪辑', '招募中']
-    },
-    {
-      id: 11,
-      title: '美赛队伍招英文摘要和图表表达队友',
-      body: '城市治理建模队计划研究交通韧性评价，已有公开数据源。希望补充一位能处理英文摘要、模型假设或图表表达的队友。',
-      authorId: 1,
-      teamId: 11,
-      categoryId: 1,
-      views: 231,
-      status: '正常',
-      createdAt: '2026-06-21 15:30',
-      tags: ['美赛', '英文写作', '图表', '建模']
-    },
-    {
-      id: 12,
-      title: '软件杯项目招产品原型和测试文档同学',
-      body: '低代码校园服务队已有需求文档和数据库草图，正在推进原型设计与接口联调，欢迎前端交互或测试文档方向同学加入。',
-      authorId: 2,
-      teamId: 12,
-      categoryId: 2,
-      views: 306,
-      status: '正常',
-      createdAt: '2026-06-22 09:55',
-      tags: ['软件杯', '低代码', '产品原型', '测试']
-    },
-    {
-      id: 13,
-      title: '节能减排项目招问卷和展示设计队友',
-      body: '绿色能源商业队围绕校园节能数据监测设计低碳积分机制，需要会问卷分析、成本测算或展示设计的队友。',
-      authorId: 4,
-      teamId: 13,
-      categoryId: 3,
-      views: 164,
-      status: '正常',
-      createdAt: '2026-06-22 14:40',
-      tags: ['节能减排', '问卷', '成本测算', '展示设计']
-    },
-    {
-      id: 14,
-      title: '物联网设计队招嵌入式和前端看板队友',
-      body: '我们准备做宿舍安全监测终端，已完成传感器选型和接口梳理，缺嵌入式开发、前端看板或测试记录方向队友。',
-      authorId: 3,
-      teamId: 14,
-      categoryId: 4,
-      views: 143,
-      status: '正常',
-      createdAt: '2026-06-22 19:20',
-      tags: ['物联网', '嵌入式', '前端看板', '测试']
-    },
-    {
-      id: 15,
-      title: '广告艺术大赛招文案策划和短视频脚本同学',
-      body: '新媒体传播案例队围绕地方文旅品牌做整合传播方案，需要文案策划、视觉排版、短视频脚本方向队友。',
-      authorId: 5,
-      teamId: 15,
-      categoryId: 5,
-      views: 177,
-      status: '正常',
-      createdAt: '2026-06-23 09:10',
-      tags: ['广告艺术', '文案', '短视频', '视觉排版']
-    },
-    {
-      id: 16,
-      title: '金融科技建模队招机器学习队友',
-      body: '金融风控建模队准备构建小微企业信用评分模型，已有样例数据和指标体系，欢迎会统计建模或机器学习的同学加入。',
-      authorId: 1,
-      teamId: 16,
-      categoryId: 1,
-      views: 209,
-      status: '正常',
-      createdAt: '2026-06-23 11:55',
-      tags: ['金融科技', '机器学习', '风控', '建模']
-    },
-    {
-      id: 17,
-      title: '蓝桥杯项目招接口测试和部署同学',
-      body: '开源工具开发队准备做课程作业管理工具，已有后端基础，希望补充 React、接口测试或部署经验的队友。',
-      authorId: 2,
-      teamId: 17,
-      categoryId: 2,
-      views: 188,
-      status: '正常',
-      createdAt: '2026-06-23 17:05',
-      tags: ['蓝桥杯', 'React', '接口测试', '部署']
-    },
-    {
-      id: 18,
-      title: '公益项目路演队招 PPT 和财务预测队友',
-      body: '项目关注校园公益服务数字化，已有用户访谈和路演结构，缺 PPT 设计、财务预测、问卷分析方向同学。',
-      authorId: 4,
-      teamId: 18,
-      categoryId: 3,
-      views: 132,
-      status: '正常',
-      createdAt: '2026-06-24 09:25',
-      tags: ['公益项目', 'PPT', '财务预测', '问卷分析']
-    },
-    {
-      id: 19,
-      title: '电子校赛队招 PCB 绘制和焊接调试队友',
-      body: 'PCB快速验证队围绕便携式测量模块开展原型验证，已有电路方案和采购清单，欢迎会 PCB 或实验报告整理的同学加入。',
-      authorId: 3,
-      teamId: 19,
-      categoryId: 4,
-      views: 97,
-      status: '正常',
-      createdAt: '2026-06-24 13:55',
-      tags: ['PCB', '焊接调试', '电子校赛', '实验报告']
-    },
-    {
-      id: 20,
-      title: '商务英语案例队招英文材料和演示设计同学',
-      body: '双语案例研究队准备分析跨境电商案例，已确定研究对象和展示框架，需要英文材料整理、案例分析、演示设计方向队友。',
-      authorId: 5,
-      teamId: 20,
-      categoryId: 5,
-      views: 113,
-      status: '正常',
-      createdAt: '2026-06-24 18:40',
-      tags: ['商务英语', '案例分析', '演示设计', '跨境电商']
-    }
-  ],
-  applications: [
-    { id: 1, teamId: 1, userId: 4, reason: '我可以负责论文结构和结果解释，也能参与赛前训练。', status: '待审核', submittedAt: '2026-06-22 10:05', reviewedAt: '' },
-    { id: 2, teamId: 2, userId: 5, reason: '我能做页面文案、英文材料和部分交互测试，希望参与项目展示。', status: '待审核', submittedAt: '2026-06-22 15:20', reviewedAt: '' },
-    { id: 3, teamId: 4, userId: 1, reason: '我可以提供数据分析和用户调研问卷处理支持。', status: '已通过', submittedAt: '2026-06-19 08:40', reviewedAt: '2026-06-19 11:30' },
-    { id: 4, teamId: 3, userId: 2, reason: '我偏软件开发，可以帮忙做可视化看板。', status: '已拒绝', submittedAt: '2026-06-18 13:25', reviewedAt: '2026-06-18 20:00' }
-  ],
-  announcements: [
-    { id: 1, title: '平台试运行公告', body: '本平台用于课程设计演示，已开放招募帖浏览、搜索、申请与后台统计功能。', publishedAt: '2026-06-18 08:00' },
-    { id: 2, title: '竞赛方向维护说明', body: '管理员可维护数学建模、程序设计、创新创业、电子设计、外语与文科等分类。', publishedAt: '2026-06-19 09:20' }
-  ],
+const emptyData = {
+  users: [],
+  categories: [],
+  teams: [],
+  members: [],
+  posts: [],
+  applications: [],
+  announcements: [],
   stats: {
-    userCount: 6,
-    teamCount: 20,
-    postCount: 20,
-    applicationCount: 4,
-    pendingApplicationCount: 2,
-    categoryTeamCounts: {
-      数学建模: 4,
-      程序设计: 4,
-      创新创业: 4,
-      电子设计: 4,
-      外语与文科: 4
-    }
+    userCount: 0,
+    teamCount: 0,
+    postCount: 0,
+    applicationCount: 0,
+    pendingApplicationCount: 0,
+    categoryTeamCounts: {}
   },
-  recommendations: [
-    { teamId: 1, postId: 1, score: 89, reasons: ['竞赛方向一致', '同校沟通便利', '匹配技能：Python', '匹配技能：论文', '队伍正在招募'] },
-    { teamId: 2, postId: 2, score: 42, reasons: ['同校沟通便利', '队伍正在招募'] },
-    { teamId: 4, postId: 4, score: 35, reasons: ['竞赛方向一致', '队伍正在招募'] }
-  ]
+  recommendations: []
+}
+
+const guestUser = {
+  id: 0,
+  username: '',
+  role: 'USER',
+  name: '未登录',
+  school: '',
+  grade: '',
+  major: '',
+  contact: '',
+  bio: '',
+  skills: '',
+  recruitNote: '',
+  skillTags: [],
+  interests: [],
+  avatar: '',
+  avatarText: ''
 }
 
 function App() {
-  const [data, setData] = React.useState(fallback)
-  const [source, setSource] = React.useState('演示数据')
+  const [data, setData] = React.useState(emptyData)
+  const [loading, setLoading] = React.useState(true)
+  const [loadError, setLoadError] = React.useState('')
   const [view, setView] = React.useState('hall')
   const [query, setQuery] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
@@ -788,20 +111,24 @@ function App() {
     setView(nextView)
   }
 
-  React.useEffect(() => {
-    fetch(`${API_BASE}/bootstrap`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('backend unavailable')
-        }
-        return response.json()
-      })
-      .then((payload) => {
-        setData(payload)
-        setSource('后端接口')
-      })
-      .catch(() => setSource('演示数据'))
+  const refreshData = React.useCallback(async () => {
+    const response = await fetch(`${API_BASE}/bootstrap`)
+    if (!response.ok) {
+      throw new Error('backend unavailable')
+    }
+    const payload = await response.json()
+    setData(payload)
+    setLoadError('')
+    return payload
   }, [])
+
+  React.useEffect(() => {
+    refreshData()
+      .catch(() => {
+        setLoadError('无法连接后端数据库服务，请确认后端和 MySQL 已启动。')
+      })
+      .finally(() => setLoading(false))
+  }, [refreshData])
 
   React.useEffect(() => {
     if (!notice) {
@@ -819,7 +146,7 @@ function App() {
     }
   }, [notice])
 
-  const currentUser = userById(data, currentUserId)
+  const currentUser = userById(data, currentUserId) || guestUser
   const filteredPosts = data.posts
     .filter((post) => categoryId === 'all' || post.categoryId === Number(categoryId))
     .filter((post) => searchPost(data, post, query))
@@ -869,15 +196,7 @@ function App() {
       switchView('profile')
       setNotice(`已登录：${user.name}`)
     } catch {
-      const user = data.users.find((item) => item.username === loginPayload.username)
-      if (!user) {
-        setNotice('未找到该账号')
-        return
-      }
-      setCurrentUserId(user.id)
-      switchView('profile')
-      setSource('演示数据')
-      setNotice(`已登录：${user.name}`)
+      setNotice('登录失败，请确认后端和数据库正常运行')
     }
   }
 
@@ -897,23 +216,6 @@ function App() {
       setNotice('用户名已存在')
       return
     }
-    const localUser = {
-      id: Math.max(...data.users.map((user) => user.id)) + 1,
-      username: registerPayload.username,
-      password: '',
-      role: 'USER',
-      name: registerPayload.name,
-      school: registerPayload.school || '未填写学校',
-      grade: registerPayload.grade || '2024级',
-      major: '信息管理与信息系统',
-      contact: '',
-      bio: '正在完善个人资料。',
-      skills: '待补充技能标签。',
-      recruitNote: '希望找到目标一致、沟通积极的竞赛伙伴。',
-      skillTags: ['沟通协作'],
-      interests: ['创新创业'],
-      enabled: true
-    }
     try {
       const response = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
@@ -929,11 +231,7 @@ function App() {
       switchView('profile')
       setNotice(`账号已创建：${user.name}`)
     } catch {
-      upsertUser(localUser)
-      setCurrentUserId(localUser.id)
-      switchView('profile')
-      setSource('演示数据')
-      setNotice(`账号已创建：${localUser.name}`)
+      setNotice('注册失败，请确认后端和数据库正常运行')
     }
   }
 
@@ -952,9 +250,6 @@ function App() {
       avatar: profile.avatar,
       avatarText: profile.avatarText || avatarLabel(profile)
     }
-    const localUser = { ...currentUser, ...payload }
-    upsertUser(localUser)
-    setNotice('个人资料已保存')
     try {
       const response = await fetch(`${API_BASE}/users/${currentUser.id}`, {
         method: 'PUT',
@@ -964,9 +259,12 @@ function App() {
       if (response.ok) {
         const savedUser = await response.json()
         upsertUser(savedUser)
+        setNotice('个人资料已保存')
+      } else {
+        throw new Error('profile update failed')
       }
     } catch {
-      setSource('演示数据')
+      setNotice('资料保存失败，请稍后重试')
     }
   }
 
@@ -1069,22 +367,6 @@ function App() {
       setNotice('请填写公告标题和内容')
       return
     }
-    const localAnnouncement = {
-      id: editingId || Math.max(0, ...data.announcements.map((announcement) => announcement.id)) + 1,
-      ...payload,
-      publishedAt: editingId
-        ? data.announcements.find((announcement) => announcement.id === editingId)?.publishedAt || new Date().toISOString().slice(0, 16).replace('T', ' ')
-        : new Date().toISOString().slice(0, 16).replace('T', ' ')
-    }
-    setData((old) => ({
-      ...old,
-      announcements: editingId
-        ? old.announcements.map((announcement) => (announcement.id === editingId ? localAnnouncement : announcement))
-        : [localAnnouncement, ...old.announcements]
-    }))
-    setAnnouncementOpen(false)
-    setEditingAnnouncementId(null)
-    setNotice(editingId ? '公告已更新' : '公告已发布')
     try {
       const response = await fetch(`${API_BASE}/announcements${editingId ? `/${editingId}` : ''}`, {
         method: editingId ? 'PUT' : 'POST',
@@ -1097,21 +379,29 @@ function App() {
           ...old,
           announcements: editingId
             ? old.announcements.map((announcement) => (announcement.id === editingId ? savedAnnouncement : announcement))
-            : old.announcements.map((announcement) => (announcement.id === localAnnouncement.id ? savedAnnouncement : announcement))
+            : [savedAnnouncement, ...old.announcements]
         }))
+        setAnnouncementOpen(false)
+        setEditingAnnouncementId(null)
+        setNotice(editingId ? '公告已更新' : '公告已发布')
+      } else {
+        throw new Error('announcement save failed')
       }
     } catch {
-      setSource('演示数据')
+      setNotice('公告保存失败，请稍后重试')
     }
   }
 
   const deleteAnnouncement = async (announcementId) => {
-    setData((old) => ({ ...old, announcements: old.announcements.filter((announcement) => announcement.id !== announcementId) }))
-    setNotice('公告已删除')
     try {
-      await fetch(`${API_BASE}/announcements/${announcementId}`, { method: 'DELETE' })
+      const response = await fetch(`${API_BASE}/announcements/${announcementId}`, { method: 'DELETE' })
+      if (!response.ok) {
+        throw new Error('announcement delete failed')
+      }
+      setData((old) => ({ ...old, announcements: old.announcements.filter((announcement) => announcement.id !== announcementId) }))
+      setNotice('公告已删除')
     } catch {
-      setSource('演示数据')
+      setNotice('公告删除失败，请稍后重试')
     }
   }
 
@@ -1129,28 +419,25 @@ function App() {
       categoryId: Number(draftPost.categoryId),
       tags: uniqueTags([categoryName(data, Number(draftPost.categoryId)), '招募中', ...splitTags(draftPost.tagsText)])
     }
-    const localPost = {
-      id: Math.max(...data.posts.map((post) => post.id)) + 1,
-      ...payload,
-      views: 0,
-      status: '正常',
-      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
-    }
-    setData((old) => ({ ...old, posts: [localPost, ...old.posts], stats: { ...old.stats, postCount: old.stats.postCount + 1 } }))
-    setSelectedPostId(localPost.id)
-    setCategoryId(String(payload.categoryId))
-    setQuery('')
-    setView('posts')
-    setComposeOpen(false)
-    setNotice('招募帖已发布')
     try {
-      await fetch(`${API_BASE}/posts`, {
+      const response = await fetch(`${API_BASE}/posts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       })
+      if (!response.ok) {
+        throw new Error('post create failed')
+      }
+      const savedPost = await response.json()
+      setData((old) => ({ ...old, posts: [savedPost, ...old.posts], stats: { ...old.stats, postCount: old.stats.postCount + 1 } }))
+      setSelectedPostId(savedPost.id)
+      setCategoryId(String(payload.categoryId))
+      setQuery('')
+      setView('posts')
+      setComposeOpen(false)
+      setNotice('招募帖已发布')
     } catch {
-      setSource('演示数据')
+      setNotice('招募帖发布失败，请稍后重试')
     }
   }
 
@@ -1173,33 +460,29 @@ function App() {
       return false
     }
     const payload = { userId: currentUserId, reason: draftApplication }
-    const localApplication = {
-      id: Math.max(...data.applications.map((application) => application.id)) + 1,
-      teamId: targetTeam.id,
-      userId: currentUserId,
-      reason: payload.reason,
-      status: '待审核',
-      submittedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      reviewedAt: ''
-    }
-    setData((old) => ({
-      ...old,
-      applications: [localApplication, ...old.applications],
-      stats: {
-        ...old.stats,
-        applicationCount: old.stats.applicationCount + 1,
-        pendingApplicationCount: old.stats.pendingApplicationCount + 1
-      }
-    }))
-    setNotice(`已向「${targetTeam.name}」提交入队申请`)
     try {
-      await fetch(`${API_BASE}/teams/${targetTeam.id}/applications`, {
+      const response = await fetch(`${API_BASE}/teams/${targetTeam.id}/applications`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       })
+      if (!response.ok) {
+        throw new Error('application submit failed')
+      }
+      const savedApplication = await response.json()
+      setData((old) => ({
+        ...old,
+        applications: [savedApplication, ...old.applications],
+        stats: {
+          ...old.stats,
+          applicationCount: old.stats.applicationCount + 1,
+          pendingApplicationCount: old.stats.pendingApplicationCount + 1
+        }
+      }))
+      setNotice(`已向「${targetTeam.name}」提交入队申请`)
     } catch {
-      setSource('演示数据')
+      setNotice('入队申请提交失败，请稍后重试')
+      return false
     }
     return true
   }
@@ -1211,45 +494,19 @@ function App() {
       setNotice('仅队长可以审核对应队伍的入队申请')
       return
     }
-    setData((old) => {
-      const before = old.applications.find((application) => application.id === applicationId)
-      const applications = old.applications.map((application) =>
-        application.id === applicationId
-          ? { ...application, status, reviewedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') }
-          : application
-      )
-      const approved = status === '已通过' && before
-      const members = approved
-        ? [
-            ...old.members,
-            {
-              id: Math.max(...old.members.map((member) => member.id)) + 1,
-              teamId: before.teamId,
-              userId: before.userId,
-              teamRole: '成员',
-              joinedAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
-            }
-          ]
-        : old.members
-      return {
-        ...old,
-        applications,
-        members,
-        stats: {
-          ...old.stats,
-          pendingApplicationCount: Math.max(0, old.stats.pendingApplicationCount - (before?.status === '待审核' ? 1 : 0))
-        }
-      }
-    })
-    setNotice(`申请已${status.replace('已', '')}`)
     try {
-      await fetch(`${API_BASE}/applications/${applicationId}/review`, {
+      const response = await fetch(`${API_BASE}/applications/${applicationId}/review`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
       })
+      if (!response.ok) {
+        throw new Error('application review failed')
+      }
+      await refreshData()
+      setNotice(`申请已${status.replace('已', '')}`)
     } catch {
-      setSource('演示数据')
+      setNotice('申请审核失败，请稍后重试')
     }
   }
 
@@ -1290,7 +547,19 @@ function App() {
       </header>
 
       <main className="main-panel">
-        {showSearch && (
+        {loading && (
+          <section className="work-surface">
+            <div className="empty-state">正在连接数据库并加载数据</div>
+          </section>
+        )}
+
+        {!loading && loadError && (
+          <section className="work-surface">
+            <div className="empty-state">{loadError}</div>
+          </section>
+        )}
+
+        {!loading && !loadError && showSearch && (
           <div className="topbar">
             <div className="search-box">
               <Search size={18} />
@@ -1312,7 +581,7 @@ function App() {
           </button>
         )}
 
-        {view === 'hall' && (
+        {!loading && !loadError && view === 'hall' && (
           <HallView
             data={data}
             posts={hallPosts}
@@ -1326,7 +595,7 @@ function App() {
           />
         )}
 
-        {view === 'posts' && (
+        {!loading && !loadError && view === 'posts' && (
           <PostsView
             data={data}
             posts={filteredPosts}
@@ -1339,7 +608,7 @@ function App() {
           />
         )}
 
-        {view === 'teams' && (
+        {!loading && !loadError && view === 'teams' && (
           <TeamsView
             data={data}
             currentUser={currentUser}
@@ -1348,7 +617,7 @@ function App() {
           />
         )}
 
-        {view === 'profile' && (
+        {!loading && !loadError && view === 'profile' && (
           <ProfileView
             data={data}
             currentUser={currentUser}
@@ -1358,7 +627,7 @@ function App() {
           />
         )}
 
-        {view === 'auth' && (
+        {!loading && !loadError && view === 'auth' && (
           <AuthView
             authMode={authMode}
             setAuthMode={setAuthMode}
@@ -1371,7 +640,7 @@ function App() {
           />
         )}
 
-        {view === 'admin' && (
+        {!loading && !loadError && view === 'admin' && (
           <AdminView
             data={data}
             openTeamDetail={openTeamDetail}
@@ -1381,7 +650,7 @@ function App() {
           />
         )}
 
-        {composeOpen && (
+        {!loading && !loadError && composeOpen && (
           <PostComposeModal
             data={data}
             currentUser={currentUser}
@@ -1392,7 +661,7 @@ function App() {
           />
         )}
 
-        {applyOpen && (
+        {!loading && !loadError && applyOpen && (
           <ApplyModal
             team={applyTargetTeam}
             currentUser={currentUser}
@@ -1412,7 +681,7 @@ function App() {
           />
         )}
 
-        {detailTeam && (
+        {!loading && !loadError && detailTeam && (
           <TeamDetailModal
             data={data}
             team={detailTeam}
@@ -1420,7 +689,7 @@ function App() {
           />
         )}
 
-        {announcementOpen && (
+        {!loading && !loadError && announcementOpen && (
           <AnnouncementModal
             editing={Boolean(editingAnnouncementId)}
             announcementForm={announcementForm}
@@ -1433,7 +702,7 @@ function App() {
           />
         )}
 
-        {adminPasswordOpen && (
+        {!loading && !loadError && adminPasswordOpen && (
           <AdminPasswordModal
             password={adminPassword}
             setPassword={(value) => {

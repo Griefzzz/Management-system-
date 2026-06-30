@@ -6,7 +6,7 @@
 
 - 前端：React + Vite + lucide-react
 - 后端：Spring Boot + Java
-- 数据库：MySQL 自动初始化模式可选；默认演示模式使用后端内置基础数据直接运行
+- 数据库：MySQL，作为唯一业务数据源
 
 ## 运行
 
@@ -14,13 +14,13 @@
 
 ```bash
 cd backend
-mvn spring-boot:run
+MYSQL_USERNAME='root' MYSQL_PASSWORD='你的密码' bash start-mysql-space.sh
 ```
 
 前端：
 
 ```bash
-cd frontend
+cd frontend_fixed/frontend_fixed
 npm install
 npm run dev
 ```
@@ -31,40 +31,29 @@ npm run dev
 http://localhost:5173/
 ```
 
-## 可随意更改的测试数据空间
+## 数据库
 
-网站默认连接 `8081` 端口的测试后端。测试后端使用内存数据，注册账号、编辑资料、发布招募令、提交入队申请、审核申请都会影响当前测试会话，但不会写入 MySQL；重启后端后会恢复项目内置基础数据。
-
-测试后端：
+后端启动时会自动创建业务表，并补齐旧表缺少的必要字段。项目不再使用后端内置 List 作为业务数据源，也不会在启动时自动插入任何业务数据。
 
 ```bash
-cd backend
-bash start-test-space.sh
-```
-
-测试前端：
-
-```bash
-cd frontend
-bash start-test-space.sh
-```
-
-局域网内把前端访问地址发给别人即可一起测试。若需要指定后端地址，可设置：
-
-```bash
-VITE_API_BASE='http://你的服务器地址:8081/api' npm run dev
-```
-
-## MySQL 自动导入
-
-当前项目不需要手动导入脚本。后端启动时会生成基础数据；如果需要初始化 MySQL 演示底库，启动后端前设置：
-
-```bash
-export APP_STORAGE=mysql
+export SERVER_PORT=8081
 export MYSQL_URL='jdbc:mysql://127.0.0.1:3306/competition_teamup?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
 export MYSQL_USERNAME='root'
 export MYSQL_PASSWORD='你的密码'
 mvn spring-boot:run
 ```
 
-数据库为空时会自动建表并写入用户、竞赛分类、队伍、成员、招募帖、申请记录和公告。当前业务操作默认由后端内存数据处理，适合课程演示与多人测试，不会把测试时的注册、发帖、申请等操作写回 MySQL。
+也可以使用脚本启动：
+
+```bash
+cd backend
+MYSQL_USERNAME='root' MYSQL_PASSWORD='你的密码' bash start-mysql-space.sh
+```
+
+页面展示数据来自 MySQL；注册账号、修改资料、上传头像、发布招募令、创建队伍、提交申请、审核申请、发布/编辑/删除公告都会写回 MySQL，重启后端后数据仍然保留。
+
+前端默认通过 Vite 代理访问本机 `8081` 后端。若需要指定后端地址，可设置：
+
+```bash
+VITE_API_BASE='http://你的服务器地址:8081/api' npm run dev
+```

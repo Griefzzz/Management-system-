@@ -1,17 +1,9 @@
 package com.example.teamup;
 
-import com.example.teamup.Domain.BootstrapData;
-import com.example.teamup.Domain.RecruitPost;
-import com.example.teamup.Domain.Team;
-import com.example.teamup.Domain.TeamApplication;
-import com.example.teamup.Domain.TeamMember;
-import com.example.teamup.Domain.UserProfile;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
-import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -19,37 +11,26 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class MySqlInitializer {
-    private final PlatformService platformService;
-    private final String storage;
     private final String url;
     private final String username;
     private final String password;
 
     public MySqlInitializer(
-        PlatformService platformService,
-        @Value("${app.storage}") String storage,
         @Value("${spring.datasource.url}") String url,
         @Value("${spring.datasource.username}") String username,
         @Value("${spring.datasource.password}") String password
     ) {
-        this.platformService = platformService;
-        this.storage = storage;
         this.url = url;
         this.username = username;
         this.password = password;
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void initializeWhenEnabled() throws Exception {
-        if (!"mysql".equalsIgnoreCase(storage)) {
-            return;
-        }
+    public void initialize() throws Exception {
         Class.forName("com.mysql.cj.jdbc.Driver");
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             createTables(connection);
-            if (tableCount(connection, "users") == 0) {
-                insertDemoData(connection, platformService.databaseBootstrap());
-            }
+            migrateTables(connection);
         }
     }
 
@@ -153,68 +134,23 @@ public class MySqlInitializer {
         }
     }
 
-    private int tableCount(Connection connection, String tableName) throws Exception {
-        try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM " + tableName);
-             ResultSet resultSet = statement.executeQuery()) {
-            resultSet.next();
-            return resultSet.getInt(1);
+    private void migrateTables(Connection connection) throws Exception {
+        ensureColumn(connection, "users", "avatar", "ALTER TABLE users ADD COLUMN avatar VARCHAR(500)");
+        ensureColumn(connection, "users", "avatar_text", "ALTER TABLE users ADD COLUMN avatar_text VARCHAR(20)");
+    }
+
+    private void ensureColumn(Connection connection, String tableName, String columnName, String alterSql) throws Exception {
+        if (columnExists(connection, tableName, columnName)) {
+            return;
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(alterSql);
         }
     }
 
-    private void insertDemoData(Connection connection, BootstrapData data) throws Exception {
-        for (UserProfile user : data.users()) {
-            update(connection, """
-                INSERT INTO users (id, username, password, role, name, school, grade, major, contact, bio, skills, recruit_note, skill_tags, interests, avatar, avatar_text, enabled)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, user.id(), user.username(), user.password(), user.role(), user.name(), user.school(), user.grade(),
-                user.major(), user.contact(), user.bio(), user.skills(), user.recruitNote(), join(user.skillTags()), join(user.interests()),
-                user.avatar(), user.avatarText(), user.enabled());
+    private boolean columnExists(Connection connection, String tableName, String columnName) throws Exception {
+        try (ResultSet resultSet = connection.getMetaData().getColumns(connection.getCatalog(), null, tableName, columnName)) {
+            return resultSet.next();
         }
-        for (var category : data.categories()) {
-            update(connection, "INSERT INTO competition_categories (id, name, description, color) VALUES (?, ?, ?, ?)",
-                category.id(), category.name(), category.description(), category.color());
-        }
-        for (Team team : data.teams()) {
-            update(connection, """
-                INSERT INTO teams (id, name, leader_id, category_id, school, competition, teacher, description, requirements, max_members, status, views, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, team.id(), team.name(), team.leaderId(), team.categoryId(), team.school(), team.competition(), team.teacher(),
-                team.description(), team.requirements(), team.maxMembers(), team.status(), team.views(), team.createdAt());
-        }
-        for (TeamMember member : data.members()) {
-            update(connection, "INSERT INTO team_members (id, team_id, user_id, team_role, joined_at) VALUES (?, ?, ?, ?, ?)",
-                member.id(), member.teamId(), member.userId(), member.teamRole(), member.joinedAt());
-        }
-        for (RecruitPost post : data.posts()) {
-            update(connection, """
-                INSERT INTO recruit_posts (id, title, body, author_id, team_id, category_id, views, status, created_at, tags)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, post.id(), post.title(), post.body(), post.authorId(), post.teamId(), post.categoryId(),
-                post.views(), post.status(), post.createdAt(), join(post.tags()));
-        }
-        for (TeamApplication application : data.applications()) {
-            update(connection, """
-                INSERT INTO team_applications (id, team_id, user_id, reason, status, submitted_at, reviewed_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, application.id(), application.teamId(), application.userId(), application.reason(),
-                application.status(), application.submittedAt(), application.reviewedAt());
-        }
-        for (var announcement : data.announcements()) {
-            update(connection, "INSERT INTO announcements (id, title, body, published_at) VALUES (?, ?, ?, ?)",
-                announcement.id(), announcement.title(), announcement.body(), announcement.publishedAt());
-        }
-    }
-
-    private void update(Connection connection, String sql, Object... args) throws Exception {
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            for (int i = 0; i < args.length; i++) {
-                statement.setObject(i + 1, args[i]);
-            }
-            statement.executeUpdate();
-        }
-    }
-
-    private String join(List<String> values) {
-        return String.join(",", values);
     }
 }
