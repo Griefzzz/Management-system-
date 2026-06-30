@@ -87,7 +87,7 @@ public class PlatformService {
         UserProfile user = new UserProfile(id, text(request.username(), "student" + id), text(request.password(), "123456"),
             "USER", text(request.name(), "新同学"), text(request.school(), "未填写学校"), text(request.grade(), "2024级"),
             "信息管理与信息系统", "", "正在完善个人资料。", "待补充技能标签。",
-            "希望找到目标一致、沟通积极的竞赛伙伴。", List.of("沟通协作"), List.of("创新创业"), true);
+            "希望找到目标一致、沟通积极的竞赛伙伴。", List.of("沟通协作"), List.of("创新创业"), "", "", true);
         users.add(user);
         return user.safe();
     }
@@ -98,7 +98,17 @@ public class PlatformService {
             text(request.school(), old.school()), text(request.grade(), old.grade()), text(request.major(), old.major()),
             text(request.contact(), old.contact()), text(request.bio(), old.bio()), text(request.skills(), old.skills()),
             text(request.recruitNote(), old.recruitNote()), listOrDefault(request.skillTags(), old.skillTags()),
-            listOrDefault(request.interests(), old.interests()), old.enabled());
+            listOrDefault(request.interests(), old.interests()), text(request.avatar(), old.avatar()),
+            text(request.avatarText(), old.avatarText()), old.enabled());
+        replace(users, old, updated);
+        return updated.safe();
+    }
+
+    public synchronized UserProfile updateAvatar(long id, String avatarUrl) {
+        UserProfile old = findUser(id);
+        UserProfile updated = new UserProfile(old.id(), old.username(), old.password(), old.role(), old.name(), old.school(),
+            old.grade(), old.major(), old.contact(), old.bio(), old.skills(), old.recruitNote(), old.skillTags(),
+            old.interests(), text(avatarUrl, old.avatar()), old.avatarText(), old.enabled());
         replace(users, old, updated);
         return updated.safe();
     }
@@ -343,22 +353,22 @@ public class PlatformService {
         users.addAll(List.of(
             new UserProfile(1, "linyu", "123456", "USER", "林雨", "东湖大学", "2023级", "信息管理与信息系统",
                 "linyu@example.com", "做过校级数据分析项目，偏好结构清晰的团队协作。", "Python、Excel、SQL、论文排版、数据可视化",
-                "想找数学建模队友，希望队友能稳定沟通，最好有人擅长建模或论文。", List.of("Python", "SQL", "论文"), List.of("数学建模", "创新创业"), true),
+                "想找数学建模队友，希望队友能稳定沟通，最好有人擅长建模或论文。", List.of("Python", "SQL", "论文"), List.of("数学建模", "创新创业"), "", "", true),
             new UserProfile(2, "chenhao", "123456", "USER", "陈浩", "东湖大学", "2022级", "软件工程",
                 "chenhao@example.com", "算法和后端开发经验较多，能承担工程实现。", "Java、Spring Boot、算法、MySQL、React",
-                "正在招募程序设计/软件创新方向队友，缺一位会前端展示的同学。", List.of("Java", "算法", "React"), List.of("程序设计"), true),
+                "正在招募程序设计/软件创新方向队友，缺一位会前端展示的同学。", List.of("Java", "算法", "React"), List.of("程序设计"), "", "", true),
             new UserProfile(3, "tangxi", "123456", "USER", "唐溪", "南城理工大学", "2024级", "电子信息工程",
                 "tangxi@example.com", "喜欢硬件和嵌入式，能做传感器调试。", "Arduino、STM32、PCB、C语言",
-                "希望加入电子设计队伍，能承担硬件搭建和测试记录。", List.of("STM32", "硬件", "C语言"), List.of("电子设计"), true),
+                "希望加入电子设计队伍，能承担硬件搭建和测试记录。", List.of("STM32", "硬件", "C语言"), List.of("电子设计"), "", "", true),
             new UserProfile(4, "zhaomin", "123456", "USER", "赵敏", "江北财经学院", "2023级", "工商管理",
                 "zhaomin@example.com", "擅长商业模式分析和路演 PPT。", "商业计划书、市场调研、PPT、路演",
-                "寻找创新创业项目队伍，最好产品方向明确。", List.of("市场调研", "PPT", "路演"), List.of("创新创业"), true),
+                "寻找创新创业项目队伍，最好产品方向明确。", List.of("市场调研", "PPT", "路演"), List.of("创新创业"), "", "", true),
             new UserProfile(5, "wangyue", "123456", "USER", "王悦", "东湖大学", "2024级", "英语",
                 "wangyue@example.com", "英语表达和资料检索能力较好。", "英语写作、翻译、演讲、资料检索",
-                "可加入外语类或创新创业路演队伍，负责英文材料。", List.of("英语写作", "演讲", "资料检索"), List.of("外语与文科", "创新创业"), true),
+                "可加入外语类或创新创业路演队伍，负责英文材料。", List.of("英语写作", "演讲", "资料检索"), List.of("外语与文科", "创新创业"), "", "", true),
             new UserProfile(6, "admin", "admin123", "ADMIN", "系统管理员", "平台管理中心", "教师", "管理信息系统",
                 "admin@example.com", "负责平台数据、帖子、用户与队伍维护。", "系统管理、数据统计、内容审核",
-                "维护竞赛组队平台秩序。", List.of("管理", "统计", "审核"), List.of("数学建模", "程序设计", "创新创业"), true)
+                "维护竞赛组队平台秩序。", List.of("管理", "统计", "审核"), List.of("数学建模", "程序设计", "创新创业"), "", "", true)
         ));
 
         teams.addAll(List.of(

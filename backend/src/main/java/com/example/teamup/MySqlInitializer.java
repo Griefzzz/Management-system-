@@ -71,6 +71,8 @@ public class MySqlInitializer {
                     recruit_note TEXT,
                     skill_tags VARCHAR(500),
                     interests VARCHAR(500),
+                    avatar VARCHAR(500),
+                    avatar_text VARCHAR(20),
                     enabled TINYINT(1) NOT NULL DEFAULT 1
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
                 """);
@@ -162,10 +164,11 @@ public class MySqlInitializer {
     private void insertDemoData(Connection connection, BootstrapData data) throws Exception {
         for (UserProfile user : data.users()) {
             update(connection, """
-                INSERT INTO users (id, username, password, role, name, school, grade, major, contact, bio, skills, recruit_note, skill_tags, interests, enabled)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO users (id, username, password, role, name, school, grade, major, contact, bio, skills, recruit_note, skill_tags, interests, avatar, avatar_text, enabled)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, user.id(), user.username(), user.password(), user.role(), user.name(), user.school(), user.grade(),
-                user.major(), user.contact(), user.bio(), user.skills(), user.recruitNote(), join(user.skillTags()), join(user.interests()), user.enabled());
+                user.major(), user.contact(), user.bio(), user.skills(), user.recruitNote(), join(user.skillTags()), join(user.interests()),
+                user.avatar(), user.avatarText(), user.enabled());
         }
         for (var category : data.categories()) {
             update(connection, "INSERT INTO competition_categories (id, name, description, color) VALUES (?, ?, ?, ?)",

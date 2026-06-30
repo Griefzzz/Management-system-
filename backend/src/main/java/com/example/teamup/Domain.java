@@ -22,11 +22,13 @@ public final class Domain {
         String recruitNote,
         List<String> skillTags,
         List<String> interests,
+        String avatar,
+        String avatarText,
         boolean enabled
     ) {
         public UserProfile safe() {
             return new UserProfile(id, username, "", role, name, school, grade, major, contact, bio, skills,
-                recruitNote, skillTags, interests, enabled);
+                recruitNote, skillTags, interests, avatar, avatarText, enabled);
         }
     }
 
@@ -147,7 +149,9 @@ public final class Domain {
         String skills,
         String recruitNote,
         List<String> skillTags,
-        List<String> interests
+        List<String> interests,
+        String avatar,
+        String avatarText
     ) {
     }
 

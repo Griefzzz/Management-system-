@@ -16,11 +16,15 @@ import com.example.teamup.Domain.TeamApplication;
 import com.example.teamup.Domain.TeamMember;
 import com.example.teamup.Domain.TeamRequest;
 import com.example.teamup.Domain.UserProfile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
-import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,14 +34,20 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api")
 public class ApiController {
-    private final PlatformService service;
+    private static final long MAX_AVATAR_SIZE = 3 * 1024 * 1024;
 
-    public ApiController(PlatformService service) {
+    private final PlatformService service;
+    private final Path avatarDirectory;
+
+    public ApiController(PlatformService service, @Value("${app.upload-dir:uploads}") String uploadDir) {
         this.service = service;
+        this.avatarDirectory = Path.of(uploadDir, "avatars").toAbsolutePath().normalize();
     }
 
     @GetMapping("/bootstrap")
@@ -65,6 +75,37 @@ public class ApiController {
     @PutMapping("/users/{id}")
     public UserProfile updateProfile(@PathVariable long id, @RequestBody ProfileRequest request) {
         return service.updateProfile(id, request);
+    }
+
+    @PostMapping("/users/{id}/avatar")
+    public UserProfile uploadAvatar(@PathVariable long id, @RequestParam("file") MultipartFile file) throws Exception {
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("头像文件不能为空");
+        }
+        if (file.getSize() > MAX_AVATAR_SIZE) {
+            throw new IllegalArgumentException("头像文件不能超过 3MB");
+        }
+        String contentType = file.getContentType() == null ? "" : file.getContentType();
+        if (!contentType.startsWith("image/")) {
+            throw new IllegalArgumentException("只能上传图片文件");
+        }
+        Files.createDirectories(avatarDirectory);
+        String fileName = "user-" + id + "-" + System.currentTimeMillis() + ".png";
+        Path target = avatarDirectory.resolve(fileName).normalize();
+        if (!target.startsWith(avatarDirectory)) {
+            throw new IllegalArgumentException("头像保存路径无效");
+        }
+        Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+        String avatarUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
+            .path("/uploads/avatars/")
+            .path(fileName)
+            .toUriString();
+        return service.updateAvatar(id, avatarUrl);
+    }
+
+    @org.springframework.web.bind.annotation.ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException exception) {
+        return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
     }
 
     @GetMapping("/categories")

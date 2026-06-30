@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FileText,
   Gauge,
+  ImagePlus,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -17,13 +18,14 @@ import {
   Sparkles,
   Save,
   Trash2,
+  Upload,
   UserPlus,
   Users,
   X
 } from 'lucide-react'
 import './styles.css'
 
-const API_BASE = import.meta.env.VITE_API_BASE || `${window.location.protocol}//${window.location.hostname}:8081/api`
+const API_BASE = import.meta.env.VITE_API_BASE || '/api'
 const ADMIN_PASSWORD = '123'
 const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
 
@@ -753,6 +755,7 @@ function App() {
   const [currentUserId, setCurrentUserId] = React.useState(1)
   const [authMode, setAuthMode] = React.useState('login')
   const [notice, setNotice] = React.useState('')
+  const [noticeLeaving, setNoticeLeaving] = React.useState(false)
   const [adminUnlocked, setAdminUnlocked] = React.useState(false)
   const [adminPasswordOpen, setAdminPasswordOpen] = React.useState(false)
   const [adminPassword, setAdminPassword] = React.useState('')
@@ -799,6 +802,22 @@ function App() {
       })
       .catch(() => setSource('演示数据'))
   }, [])
+
+  React.useEffect(() => {
+    if (!notice) {
+      setNoticeLeaving(false)
+      return undefined
+    }
+
+    setNoticeLeaving(false)
+    const fadeTimer = window.setTimeout(() => setNoticeLeaving(true), 2000)
+    const clearTimer = window.setTimeout(() => setNotice(''), 2300)
+
+    return () => {
+      window.clearTimeout(fadeTimer)
+      window.clearTimeout(clearTimer)
+    }
+  }, [notice])
 
   const currentUser = userById(data, currentUserId)
   const filteredPosts = data.posts
@@ -929,9 +948,11 @@ function App() {
       skills: profile.skills,
       recruitNote: profile.recruitNote,
       skillTags: splitTags(profile.skillTagsText),
-      interests: splitTags(profile.interestsText)
+      interests: splitTags(profile.interestsText),
+      avatar: profile.avatar,
+      avatarText: profile.avatarText || avatarLabel(profile)
     }
-    const localUser = { ...currentUser, ...payload, avatar: profile.avatar, avatarText: profile.avatarText || avatarLabel(profile) }
+    const localUser = { ...currentUser, ...payload }
     upsertUser(localUser)
     setNotice('个人资料已保存')
     try {
@@ -942,11 +963,27 @@ function App() {
       })
       if (response.ok) {
         const savedUser = await response.json()
-        upsertUser({ ...savedUser, avatar: localUser.avatar, avatarText: localUser.avatarText })
+        upsertUser(savedUser)
       }
     } catch {
       setSource('演示数据')
     }
+  }
+
+  const uploadAvatar = async (avatarBlob) => {
+    const formData = new FormData()
+    formData.append('file', avatarBlob, `avatar-${currentUser.id}.png`)
+    const response = await fetch(`${API_BASE}/users/${currentUser.id}/avatar`, {
+      method: 'POST',
+      body: formData
+    })
+    if (!response.ok) {
+      throw new Error('avatar upload failed')
+    }
+    const savedUser = await response.json()
+    upsertUser(savedUser)
+    setNotice('头像已上传')
+    return savedUser.avatar
   }
 
   const openComposeModal = () => {
@@ -1220,9 +1257,9 @@ function App() {
     <div className="app-shell">
       <header className="site-header">
         <div className="institution-bar">
-          <div>
-            <strong>大学生学科竞赛组队匹配与管理系统</strong>
-            <span>Management Information System Course Project</span>
+          <div className="brand-block">
+            <strong className="site-title">大学生学科竞赛组队匹配系统</strong>
+            <span className="site-subtitle">Management Information System Course Project</span>
           </div>
           <div className="user-bar">
             <span>当前登录：{currentUser.name}</span>
@@ -1239,9 +1276,8 @@ function App() {
 
         <div className="campus-banner">
           <div>
-            <p>竞赛组队信息服务平台</p>
             <h1>{viewTitle(view)}</h1>
-            <span>面向校内学生的招募发布、队伍申请与组队管理</span>
+            <span>{viewSubtitle(view)}</span>
           </div>
         </div>
 
@@ -1270,7 +1306,7 @@ function App() {
         )}
 
         {notice && (
-          <button className="toast" onClick={() => setNotice('')} aria-label="关闭提示">
+          <button className={noticeLeaving ? 'toast leaving' : 'toast'} onClick={() => setNotice('')} aria-label="关闭提示">
             <Check size={18} />
             {notice}
           </button>
@@ -1312,7 +1348,15 @@ function App() {
           />
         )}
 
-        {view === 'profile' && <ProfileView data={data} currentUser={currentUser} updateProfile={updateProfile} openTeamDetail={openTeamDetail} />}
+        {view === 'profile' && (
+          <ProfileView
+            data={data}
+            currentUser={currentUser}
+            updateProfile={updateProfile}
+            uploadAvatar={uploadAvatar}
+            openTeamDetail={openTeamDetail}
+          />
+        )}
 
         {view === 'auth' && (
           <AuthView
@@ -1425,7 +1469,6 @@ function HallView({ data, posts, hallSort, setHallSort, onOpenPost }) {
       <section className="work-surface forum-board">
         <div className="section-heading board-heading">
           <div>
-            <p className="eyebrow">首页</p>
             <h2>竞赛队伍招募信息</h2>
             <span>系统按照发布时间或浏览热度筛选展示招募帖，学生可进入帖子查看关联队伍并提交申请。</span>
           </div>
@@ -1472,7 +1515,6 @@ function HallView({ data, posts, hallSort, setHallSort, onOpenPost }) {
       <aside className="work-surface announcement-panel">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">公告栏</p>
             <h2>平台公告</h2>
           </div>
           <Bell size={20} />
@@ -1880,21 +1922,9 @@ function TeamsView({ data, currentUser, reviewApplication, openTeamDetail }) {
 
   return (
     <section className="view-grid team-space-grid">
-      <section className="work-surface wide">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">队伍空间</p>
-            <h2>我的队伍与申请</h2>
-          </div>
-          <Users size={20} />
-        </div>
-        <p className="body-copy">这里用于查看自己所在的小队、自己管理的小队，以及需要由我作为队长审核的入队申请。</p>
-      </section>
-
       <section className="work-surface">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">我的小队</p>
             <h2>已加入队伍</h2>
           </div>
           <Users size={20} />
@@ -1918,7 +1948,6 @@ function TeamsView({ data, currentUser, reviewApplication, openTeamDetail }) {
       <section className="work-surface">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">队长工作台</p>
             <h2>待我审核</h2>
           </div>
           <ClipboardList size={20} />
@@ -1960,7 +1989,6 @@ function TeamsView({ data, currentUser, reviewApplication, openTeamDetail }) {
       <section className="work-surface wide">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">申请记录</p>
             <h2>我的入队申请</h2>
           </div>
           <FileText size={20} />
@@ -1993,7 +2021,6 @@ function TeamsView({ data, currentUser, reviewApplication, openTeamDetail }) {
       <section className="work-surface wide">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">我管理的队伍</p>
             <h2>队伍资料</h2>
           </div>
           <ShieldCheck size={20} />
@@ -2030,7 +2057,6 @@ function AuthView({ authMode, setAuthMode, loginForm, setLoginForm, registerForm
       <section className="work-surface auth-panel">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">账号入口</p>
             <h2>{authMode === 'login' ? '用户登录' : '创建账号'}</h2>
           </div>
           {authMode === 'login' ? <LogIn size={20} /> : <UserPlus size={20} />}
@@ -2102,13 +2128,15 @@ function AuthView({ authMode, setAuthMode, loginForm, setLoginForm, registerForm
   )
 }
 
-function ProfileView({ data, currentUser, updateProfile, openTeamDetail }) {
+function ProfileView({ data, currentUser, updateProfile, uploadAvatar, openTeamDetail }) {
   const [profileForm, setProfileForm] = React.useState(() => profileToForm(currentUser))
   const [editOpen, setEditOpen] = React.useState(false)
 
   React.useEffect(() => {
-    setProfileForm(profileToForm(currentUser))
-  }, [currentUser.id, currentUser.avatar, currentUser.avatarText])
+    if (!editOpen) {
+      setProfileForm(profileToForm(currentUser))
+    }
+  }, [currentUser.id, currentUser.avatar, currentUser.avatarText, editOpen])
 
   return (
     <section className="view-grid profile-grid">
@@ -2141,7 +2169,6 @@ function ProfileView({ data, currentUser, updateProfile, openTeamDetail }) {
       <section className="work-surface">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">个人标签</p>
             <h2>能力画像</h2>
           </div>
           <Sparkles size={20} />
@@ -2158,7 +2185,6 @@ function ProfileView({ data, currentUser, updateProfile, openTeamDetail }) {
       <section className="work-surface wide">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">我的关联</p>
             <h2>参与队伍</h2>
           </div>
           <Users size={20} />
@@ -2182,6 +2208,7 @@ function ProfileView({ data, currentUser, updateProfile, openTeamDetail }) {
         <ProfileEditModal
           profileForm={profileForm}
           setProfileForm={setProfileForm}
+          uploadAvatar={uploadAvatar}
           onClose={() => setEditOpen(false)}
           onSave={async () => {
             await updateProfile(profileForm)
@@ -2193,7 +2220,64 @@ function ProfileView({ data, currentUser, updateProfile, openTeamDetail }) {
   )
 }
 
-function ProfileEditModal({ profileForm, setProfileForm, onClose, onSave }) {
+function ProfileEditModal({ profileForm, setProfileForm, uploadAvatar, onClose, onSave }) {
+  const [avatarSource, setAvatarSource] = React.useState('')
+  const [avatarFileName, setAvatarFileName] = React.useState('')
+  const [avatarCrop, setAvatarCrop] = React.useState({ scale: 1, x: 50, y: 50 })
+  const [avatarUploading, setAvatarUploading] = React.useState(false)
+  const [avatarError, setAvatarError] = React.useState('')
+
+  React.useEffect(() => {
+    return () => {
+      if (avatarSource) {
+        URL.revokeObjectURL(avatarSource)
+      }
+    }
+  }, [avatarSource])
+
+  const chooseAvatarFile = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) {
+      return
+    }
+    if (!file.type.startsWith('image/')) {
+      setAvatarError('请选择图片文件')
+      event.target.value = ''
+      return
+    }
+    if (avatarSource) {
+      URL.revokeObjectURL(avatarSource)
+    }
+    setAvatarSource(URL.createObjectURL(file))
+    setAvatarFileName(file.name)
+    setAvatarCrop({ scale: 1, x: 50, y: 50 })
+    setAvatarError('')
+    event.target.value = ''
+  }
+
+  const uploadCroppedAvatar = async () => {
+    if (!avatarSource) {
+      setAvatarError('请先选择一张图片')
+      return
+    }
+    setAvatarUploading(true)
+    setAvatarError('')
+    try {
+      const blob = await cropAvatarImage(avatarSource, avatarCrop)
+      const avatar = await uploadAvatar(blob)
+      setProfileForm((old) => ({ ...old, avatar }))
+      if (avatarSource) {
+        URL.revokeObjectURL(avatarSource)
+      }
+      setAvatarSource('')
+      setAvatarFileName('')
+    } catch {
+      setAvatarError('头像上传失败，请稍后重试')
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
   return (
     <ModalShell title="修改个人信息" eyebrow="资料维护" icon={<Save size={20} />} size="wide-modal" onClose={onClose}>
       <div className="form-grid">
@@ -2201,19 +2285,80 @@ function ProfileEditModal({ profileForm, setProfileForm, onClose, onSave }) {
           <div className="avatar-preview">
             <AvatarContent user={profileForm} />
           </div>
-          <div className="two-fields avatar-fields">
-            <label>
-              头像图片地址
-              <input value={profileForm.avatar} onChange={(event) => setProfileForm({ ...profileForm, avatar: event.target.value })} />
-            </label>
-            <label>
-              头像文字
-              <input
-                value={profileForm.avatarText}
-                maxLength={2}
-                onChange={(event) => setProfileForm({ ...profileForm, avatarText: event.target.value })}
-              />
-            </label>
+          <div className="avatar-fields">
+            <div className="avatar-upload-row">
+              <label className="secondary-button avatar-file-button">
+                <ImagePlus size={18} />
+                选择头像图片
+                <input type="file" accept="image/*" onChange={chooseAvatarFile} />
+              </label>
+              <button className="toolbar-button compact-toolbar" onClick={uploadCroppedAvatar} disabled={!avatarSource || avatarUploading}>
+                <Upload size={18} />
+                {avatarUploading ? '上传中' : '上传裁剪头像'}
+              </button>
+            </div>
+            {avatarSource && (
+              <div className="avatar-cropper">
+                <div
+                  className="avatar-crop-preview"
+                  style={{
+                    backgroundImage: `url("${avatarSource}")`,
+                    backgroundSize: `${avatarCrop.scale * 100}%`,
+                    backgroundPosition: `${avatarCrop.x}% ${avatarCrop.y}%`
+                  }}
+                  aria-label="头像裁剪预览"
+                />
+                <div className="avatar-crop-controls">
+                  <label>
+                    缩放
+                    <input
+                      type="range"
+                      min="1"
+                      max="2.4"
+                      step="0.01"
+                      value={avatarCrop.scale}
+                      onChange={(event) => setAvatarCrop({ ...avatarCrop, scale: Number(event.target.value) })}
+                    />
+                  </label>
+                  <label>
+                    水平位置
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={avatarCrop.x}
+                      onChange={(event) => setAvatarCrop({ ...avatarCrop, x: Number(event.target.value) })}
+                    />
+                  </label>
+                  <label>
+                    垂直位置
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={avatarCrop.y}
+                      onChange={(event) => setAvatarCrop({ ...avatarCrop, y: Number(event.target.value) })}
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+            <div className="two-fields avatar-text-fields">
+              <label>
+                当前头像路径
+                <input value={profileForm.avatar} readOnly placeholder="上传裁剪头像后自动生成" />
+              </label>
+              <label>
+                头像文字
+                <input
+                  value={profileForm.avatarText}
+                  maxLength={2}
+                  onChange={(event) => setProfileForm({ ...profileForm, avatarText: event.target.value })}
+                />
+              </label>
+            </div>
+            {avatarFileName && <p className="muted-line">已选择：{avatarFileName}</p>}
+            {avatarError && <p className="form-error">{avatarError}</p>}
           </div>
         </div>
         <div className="two-fields">
@@ -2281,7 +2426,6 @@ function ProfileEditModal({ profileForm, setProfileForm, onClose, onSave }) {
     </ModalShell>
   )
 }
-
 function AdminPasswordModal({ password, setPassword, error, onSubmit, onClose }) {
   return (
     <ModalShell title="管理员入口" eyebrow="权限验证" icon={<ShieldCheck size={20} />} onClose={onClose}>
@@ -2347,7 +2491,6 @@ function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnounce
     <section className="view-grid admin-grid">
       <section className="work-surface wide admin-toolbar-panel">
         <div>
-          <p className="eyebrow">管理者模式</p>
           <h2>管理员后台</h2>
         </div>
         <button className="secondary-button" onClick={onExitAdmin}>
@@ -2364,7 +2507,6 @@ function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnounce
       <section className="work-surface wide">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">平台记录</p>
             <h2>入队申请流转</h2>
           </div>
           <ShieldCheck size={20} />
@@ -2396,7 +2538,6 @@ function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnounce
       <section className="work-surface">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">公告管理</p>
             <h2>平台公告</h2>
           </div>
           <button className="toolbar-button compact-toolbar" onClick={() => openAnnouncementModal()}>
@@ -2428,7 +2569,6 @@ function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnounce
       <section className="work-surface">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">分类统计</p>
             <h2>方向队伍数</h2>
           </div>
           <Gauge size={20} />
@@ -2499,6 +2639,17 @@ function viewTitle(view) {
   }[view]
 }
 
+function viewSubtitle(view) {
+  return {
+    hall: '面向大学生学科竞赛的招募发布、队伍申请与组队管理',
+    posts: '浏览招募令、检索竞赛队伍并提交入队申请',
+    teams: '查看已加入队伍、审核队员申请并追踪自己的入队申请',
+    profile: '维护个人资料、技能标签与参赛意向',
+    auth: '登录或创建学生账号',
+    admin: '管理平台公告、查看申请流转与分类统计'
+  }[view]
+}
+
 function userById(data, id) {
   return data.users.find((user) => user.id === id) || data.users[0]
 }
@@ -2538,6 +2689,52 @@ function profileToForm(user) {
     skillTagsText: (user.skillTags || []).join('、'),
     interestsText: (user.interests || []).join('、')
   }
+}
+
+function cropAvatarImage(source, crop) {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => {
+      const size = 360
+      const canvas = document.createElement('canvas')
+      canvas.width = size
+      canvas.height = size
+      const context = canvas.getContext('2d')
+      if (!context) {
+        reject(new Error('canvas unavailable'))
+        return
+      }
+      context.fillStyle = '#ffffff'
+      context.fillRect(0, 0, size, size)
+
+      const imageRatio = image.naturalWidth / image.naturalHeight
+      const targetRatio = 1
+      let drawWidth = size
+      let drawHeight = size
+      if (imageRatio > targetRatio) {
+        drawHeight = size * crop.scale
+        drawWidth = drawHeight * imageRatio
+      } else {
+        drawWidth = size * crop.scale
+        drawHeight = drawWidth / imageRatio
+      }
+
+      const minX = size - drawWidth
+      const minY = size - drawHeight
+      const x = minX * (crop.x / 100)
+      const y = minY * (crop.y / 100)
+      context.drawImage(image, x, y, drawWidth, drawHeight)
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob)
+        } else {
+          reject(new Error('avatar export failed'))
+        }
+      }, 'image/png')
+    }
+    image.onerror = () => reject(new Error('avatar image load failed'))
+    image.src = source
+  })
 }
 
 function splitTags(value) {

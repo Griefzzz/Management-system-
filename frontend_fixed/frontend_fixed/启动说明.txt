@@ -1,0 +1,19 @@
+推荐启动方式：只把前端 5173 暴露给 ngrok，前端通过 Vite 代理访问本机后端 8081。
+
+1. 启动后端：
+   cd backend
+   APP_STORAGE=memory SERVER_PORT=8081 java -jar target/competition-teamup-0.0.1-SNAPSHOT.jar
+
+   Windows PowerShell：
+   cd backend
+   $env:APP_STORAGE="memory"; $env:SERVER_PORT="8081"; java -jar target/competition-teamup-0.0.1-SNAPSHOT.jar
+
+2. 启动前端：
+   cd frontend_fixed
+   npm install
+   npm run dev
+
+3. 启动 ngrok：
+   ngrok http 5173
+
+4. 把 ngrok 给出的 https://xxxx.ngrok-free.app 发给别人。
