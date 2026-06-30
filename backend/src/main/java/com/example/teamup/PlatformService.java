@@ -66,6 +66,14 @@ public class PlatformService {
         return repository.createPost(request);
     }
 
+    public RecruitPost updatePost(long id, PostRequest request) {
+        return repository.updatePost(id, request);
+    }
+
+    public void deletePost(long id) {
+        repository.deletePost(id);
+    }
+
     public List<Team> teams(String keyword, Long categoryId) {
         return repository.teams(keyword, categoryId);
     }
@@ -78,8 +86,20 @@ public class PlatformService {
         return repository.createTeam(request);
     }
 
+    public Team updateTeam(long id, TeamRequest request) {
+        return repository.updateTeam(id, request);
+    }
+
+    public void deleteTeam(long id, long leaderId) {
+        repository.deleteTeam(id, leaderId);
+    }
+
     public List<TeamMember> teamMembers(long teamId) {
         return repository.teamMembers(teamId);
+    }
+
+    public void removeTeamMember(long teamId, long userId) {
+        repository.removeTeamMember(teamId, userId);
     }
 
     public TeamApplication apply(long teamId, ApplicationRequest request) {

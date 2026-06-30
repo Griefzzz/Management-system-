@@ -7,4 +7,5 @@ frontend_fixed/**/node_modules/
 *:Zone.Identifier
 uploads/
 *.log
+backend/baseline_competition_teamup.sql
 .DS_Store

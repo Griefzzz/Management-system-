@@ -177,17 +177,7 @@ public class MySqlPlatformRepository {
     }
 
     public List<RecruitPost> posts(String keyword, Long categoryId, String sort) {
-        return withConnection(connection -> {
-            List<RecruitPost> posts = allPosts(connection);
-            List<Team> teams = allTeams(connection);
-            List<UserProfile> users = allUsers(connection);
-            List<CompetitionCategory> categories = allCategories(connection);
-            return posts.stream()
-                .filter(post -> categoryId == null || post.categoryId() == categoryId)
-                .filter(post -> matchesPost(post, keyword, teams, users, categories))
-                .sorted(postComparator(sort))
-                .toList();
-        });
+        return withConnection(connection -> searchPosts(connection, keyword, categoryId, sort));
     }
 
     public Optional<RecruitPost> post(long id) {
@@ -223,17 +213,43 @@ public class MySqlPlatformRepository {
         });
     }
 
-    public List<Team> teams(String keyword, Long categoryId) {
-        return withConnection(connection -> {
-            List<Team> teams = allTeams(connection);
-            List<UserProfile> users = allUsers(connection);
-            List<CompetitionCategory> categories = allCategories(connection);
-            return teams.stream()
-                .filter(team -> categoryId == null || team.categoryId() == categoryId)
-                .filter(team -> matchesTeam(team, keyword, users, categories))
-                .sorted(Comparator.comparing(Team::id).reversed())
-                .toList();
+    public RecruitPost updatePost(long id, PostRequest request) {
+        return withTransaction(connection -> {
+            RecruitPost old = findPost(connection, id)
+                .orElseThrow(() -> new IllegalArgumentException("Post not found"));
+            RecruitPost updated = new RecruitPost(
+                old.id(),
+                text(request.title(), old.title()),
+                text(request.body(), old.body()),
+                old.authorId(),
+                request.teamId() > 0 ? request.teamId() : old.teamId(),
+                request.categoryId() > 0 ? request.categoryId() : old.categoryId(),
+                old.views(),
+                old.status(),
+                old.createdAt(),
+                listOrDefault(request.tags(), old.tags())
+            );
+            update(connection, """
+                UPDATE recruit_posts
+                SET title = ?, body = ?, team_id = ?, category_id = ?, tags = ?
+                WHERE id = ?
+                """, updated.title(), updated.body(), updated.teamId(), updated.categoryId(), join(updated.tags()), updated.id());
+            return updated;
         });
+    }
+
+    public void deletePost(long id) {
+        withTransaction(connection -> {
+            int deleted = update(connection, "DELETE FROM recruit_posts WHERE id = ?", id);
+            if (deleted == 0) {
+                throw new IllegalArgumentException("Post not found");
+            }
+            return null;
+        });
+    }
+
+    public List<Team> teams(String keyword, Long categoryId) {
+        return withConnection(connection -> searchTeams(connection, keyword, categoryId));
     }
 
     public Optional<Team> team(long id) {
@@ -265,10 +281,73 @@ public class MySqlPlatformRepository {
         });
     }
 
+    public Team updateTeam(long id, TeamRequest request) {
+        return withTransaction(connection -> {
+            Team old = findTeam(connection, id)
+                .orElseThrow(() -> new IllegalArgumentException("Team not found"));
+            if (request.leaderId() != old.leaderId()) {
+                throw new IllegalArgumentException("仅队长可以修改队伍资料");
+            }
+            Team updated = new Team(
+                old.id(),
+                text(request.name(), old.name()),
+                old.leaderId(),
+                request.categoryId() > 0 ? request.categoryId() : old.categoryId(),
+                text(request.school(), old.school()),
+                text(request.competition(), old.competition()),
+                text(request.teacher(), old.teacher()),
+                text(request.description(), old.description()),
+                text(request.requirements(), old.requirements()),
+                Math.max(request.maxMembers(), 2),
+                text(request.status(), old.status()),
+                old.views(),
+                old.createdAt()
+            );
+            update(connection, """
+                UPDATE teams
+                SET name = ?, category_id = ?, school = ?, competition = ?, teacher = ?,
+                    description = ?, requirements = ?, max_members = ?, status = ?
+                WHERE id = ?
+                """, updated.name(), updated.categoryId(), updated.school(), updated.competition(), updated.teacher(),
+                updated.description(), updated.requirements(), updated.maxMembers(), updated.status(), updated.id());
+            return updated;
+        });
+    }
+
+    public void deleteTeam(long id, long leaderId) {
+        withTransaction(connection -> {
+            Team team = findTeam(connection, id)
+                .orElseThrow(() -> new IllegalArgumentException("Team not found"));
+            if (team.leaderId() != leaderId) {
+                throw new IllegalArgumentException("仅队长可以解散队伍");
+            }
+            update(connection, "DELETE FROM team_applications WHERE team_id = ?", id);
+            update(connection, "DELETE FROM team_members WHERE team_id = ?", id);
+            update(connection, "DELETE FROM recruit_posts WHERE team_id = ?", id);
+            update(connection, "DELETE FROM teams WHERE id = ?", id);
+            return null;
+        });
+    }
+
     public List<TeamMember> teamMembers(long teamId) {
         return withConnection(connection -> allMembers(connection).stream()
             .filter(member -> member.teamId() == teamId)
             .toList());
+    }
+
+    public void removeTeamMember(long teamId, long userId) {
+        withTransaction(connection -> {
+            Team team = findTeam(connection, teamId)
+                .orElseThrow(() -> new IllegalArgumentException("Team not found"));
+            if (team.leaderId() == userId) {
+                throw new IllegalArgumentException("队长不能直接退出队伍，请先转让队长或删除队伍");
+            }
+            int deleted = update(connection, "DELETE FROM team_members WHERE team_id = ? AND user_id = ?", teamId, userId);
+            if (deleted == 0) {
+                throw new IllegalArgumentException("Team member not found");
+            }
+            return null;
+        });
     }
 
     public TeamApplication apply(long teamId, ApplicationRequest request) {
@@ -383,6 +462,41 @@ public class MySqlPlatformRepository {
             """, this::mapTeam);
     }
 
+    private List<Team> searchTeams(Connection connection, String keyword, Long categoryId) throws SQLException {
+        StringBuilder sql = new StringBuilder("""
+            SELECT DISTINCT t.id, t.name, t.leader_id, t.category_id, t.school, t.competition, t.teacher,
+                   t.description, t.requirements, t.max_members, t.status, t.views, t.created_at
+            FROM teams t
+            LEFT JOIN users leader ON leader.id = t.leader_id
+            LEFT JOIN competition_categories c ON c.id = t.category_id
+            WHERE 1 = 1
+            """);
+        List<Object> args = new ArrayList<>();
+        if (categoryId != null) {
+            sql.append(" AND t.category_id = ?");
+            args.add(categoryId);
+        }
+        if (StringUtils.hasText(keyword)) {
+            String like = like(keyword);
+            sql.append("""
+                 AND (
+                    LOWER(t.name) LIKE ?
+                    OR LOWER(t.school) LIKE ?
+                    OR LOWER(t.competition) LIKE ?
+                    OR LOWER(COALESCE(t.teacher, '')) LIKE ?
+                    OR LOWER(COALESCE(t.description, '')) LIKE ?
+                    OR LOWER(COALESCE(t.requirements, '')) LIKE ?
+                    OR LOWER(COALESCE(leader.name, '')) LIKE ?
+                    OR LOWER(COALESCE(leader.username, '')) LIKE ?
+                    OR LOWER(COALESCE(c.name, '')) LIKE ?
+                )
+                """);
+            addRepeated(args, like, 9);
+        }
+        sql.append(" ORDER BY t.id DESC");
+        return query(connection, sql.toString(), this::mapTeam, args.toArray());
+    }
+
     private List<TeamMember> allMembers(Connection connection) throws SQLException {
         return query(connection, """
             SELECT id, team_id, user_id, team_role, joined_at
@@ -403,6 +517,52 @@ public class MySqlPlatformRepository {
             FROM recruit_posts
             ORDER BY id
             """, this::mapPost);
+    }
+
+    private List<RecruitPost> searchPosts(Connection connection, String keyword, Long categoryId, String sort) throws SQLException {
+        StringBuilder sql = new StringBuilder("""
+            SELECT DISTINCT p.id, p.title, p.body, p.author_id, p.team_id, p.category_id,
+                   p.views, p.status, p.created_at, p.tags
+            FROM recruit_posts p
+            LEFT JOIN teams t ON t.id = p.team_id
+            LEFT JOIN users author ON author.id = p.author_id
+            LEFT JOIN users leader ON leader.id = t.leader_id
+            LEFT JOIN competition_categories c ON c.id = p.category_id
+            WHERE 1 = 1
+            """);
+        List<Object> args = new ArrayList<>();
+        if (categoryId != null) {
+            sql.append(" AND p.category_id = ?");
+            args.add(categoryId);
+        }
+        if (StringUtils.hasText(keyword)) {
+            String like = like(keyword);
+            sql.append("""
+                 AND (
+                    LOWER(p.title) LIKE ?
+                    OR LOWER(p.body) LIKE ?
+                    OR LOWER(COALESCE(p.tags, '')) LIKE ?
+                    OR LOWER(COALESCE(t.name, '')) LIKE ?
+                    OR LOWER(COALESCE(t.school, '')) LIKE ?
+                    OR LOWER(COALESCE(t.competition, '')) LIKE ?
+                    OR LOWER(COALESCE(t.teacher, '')) LIKE ?
+                    OR LOWER(COALESCE(t.description, '')) LIKE ?
+                    OR LOWER(COALESCE(t.requirements, '')) LIKE ?
+                    OR LOWER(COALESCE(author.name, '')) LIKE ?
+                    OR LOWER(COALESCE(author.username, '')) LIKE ?
+                    OR LOWER(COALESCE(leader.name, '')) LIKE ?
+                    OR LOWER(COALESCE(leader.username, '')) LIKE ?
+                    OR LOWER(COALESCE(c.name, '')) LIKE ?
+                )
+                """);
+            addRepeated(args, like, 14);
+        }
+        if ("hot".equals(sort)) {
+            sql.append(" ORDER BY p.views DESC, p.id DESC");
+        } else {
+            sql.append(" ORDER BY p.created_at DESC, p.id DESC");
+        }
+        return query(connection, sql.toString(), this::mapPost, args.toArray());
     }
 
     private List<TeamApplication> allApplications(Connection connection) throws SQLException {
@@ -657,45 +817,6 @@ public class MySqlPlatformRepository {
         return new Recommendation(team == null ? 0 : team.id(), post.id(), Math.min(score, 99), reasons.stream().distinct().toList());
     }
 
-    private boolean matchesPost(
-        RecruitPost post,
-        String keyword,
-        List<Team> teams,
-        List<UserProfile> users,
-        List<CompetitionCategory> categories
-    ) {
-        if (!StringUtils.hasText(keyword)) {
-            return true;
-        }
-        String query = keyword.toLowerCase(Locale.ROOT);
-        Team team = teams.stream().filter(item -> item.id() == post.teamId()).findFirst().orElse(null);
-        UserProfile author = users.stream().filter(item -> item.id() == post.authorId()).findFirst().orElse(null);
-        CompetitionCategory category = categories.stream().filter(item -> item.id() == post.categoryId()).findFirst().orElse(null);
-        String combined = String.join(" ", post.title(), post.body(), String.join(" ", post.tags()),
-            team == null ? "" : team.name(), team == null ? "" : team.school(), team == null ? "" : team.competition(),
-            author == null ? "" : author.username(), author == null ? "" : author.name(), category == null ? "" : category.name());
-        return combined.toLowerCase(Locale.ROOT).contains(query);
-    }
-
-    private boolean matchesTeam(Team team, String keyword, List<UserProfile> users, List<CompetitionCategory> categories) {
-        if (!StringUtils.hasText(keyword)) {
-            return true;
-        }
-        String query = keyword.toLowerCase(Locale.ROOT);
-        UserProfile leader = users.stream().filter(item -> item.id() == team.leaderId()).findFirst().orElse(null);
-        CompetitionCategory category = categories.stream().filter(item -> item.id() == team.categoryId()).findFirst().orElse(null);
-        String combined = String.join(" ", team.name(), team.school(), team.competition(), team.teacher(),
-            team.description(), team.requirements(), leader == null ? "" : leader.name(), category == null ? "" : category.name());
-        return combined.toLowerCase(Locale.ROOT).contains(query);
-    }
-
-    private Comparator<RecruitPost> postComparator(String sort) {
-        if ("hot".equals(sort)) {
-            return Comparator.comparing(RecruitPost::views).reversed();
-        }
-        return Comparator.comparing(RecruitPost::createdAt).reversed();
-    }
-
     private List<UserProfile> safeUsers(List<UserProfile> users) {
         return users.stream().map(UserProfile::safe).toList();
     }
@@ -749,6 +870,16 @@ public class MySqlPlatformRepository {
     private void bind(PreparedStatement statement, Object... args) throws SQLException {
         for (int i = 0; i < args.length; i++) {
             statement.setObject(i + 1, args[i]);
+        }
+    }
+
+    private String like(String keyword) {
+        return "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
+    }
+
+    private void addRepeated(List<Object> args, Object value, int count) {
+        for (int i = 0; i < count; i++) {
+            args.add(value);
         }
     }
 

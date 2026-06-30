@@ -16,6 +16,7 @@ import com.example.teamup.Domain.TeamApplication;
 import com.example.teamup.Domain.TeamMember;
 import com.example.teamup.Domain.TeamRequest;
 import com.example.teamup.Domain.UserProfile;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -35,7 +36,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/api")
@@ -89,6 +89,11 @@ public class ApiController {
         if (!contentType.startsWith("image/")) {
             throw new IllegalArgumentException("只能上传图片文件");
         }
+        String oldAvatar = service.users().stream()
+            .filter(user -> user.id() == id)
+            .map(UserProfile::avatar)
+            .findFirst()
+            .orElse("");
         Files.createDirectories(avatarDirectory);
         String fileName = "user-" + id + "-" + System.currentTimeMillis() + ".png";
         Path target = avatarDirectory.resolve(fileName).normalize();
@@ -96,11 +101,40 @@ public class ApiController {
             throw new IllegalArgumentException("头像保存路径无效");
         }
         Files.copy(file.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
-        String avatarUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
-            .path("/uploads/avatars/")
-            .path(fileName)
-            .toUriString();
-        return service.updateAvatar(id, avatarUrl);
+        String avatarUrl = "/uploads/avatars/" + fileName;
+        UserProfile updated = service.updateAvatar(id, avatarUrl);
+        deleteLocalAvatar(oldAvatar);
+        return updated;
+    }
+
+    private void deleteLocalAvatar(String avatarUrl) {
+        if (avatarUrl == null || avatarUrl.isBlank()) {
+            return;
+        }
+        String path = avatarUrl;
+        try {
+            path = URI.create(avatarUrl).getPath();
+        } catch (IllegalArgumentException ignored) {
+            path = avatarUrl;
+        }
+        String prefix = "/uploads/avatars/";
+        int index = path.indexOf(prefix);
+        if (index < 0) {
+            return;
+        }
+        String fileName = path.substring(index + prefix.length());
+        if (fileName.isBlank() || fileName.contains("/") || fileName.contains("\\")) {
+            return;
+        }
+        Path oldFile = avatarDirectory.resolve(fileName).normalize();
+        if (!oldFile.startsWith(avatarDirectory)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(oldFile);
+        } catch (Exception ignored) {
+            // Avatar cleanup must not make a successful upload fail.
+        }
     }
 
     @org.springframework.web.bind.annotation.ExceptionHandler(IllegalArgumentException.class)
@@ -153,6 +187,17 @@ public class ApiController {
         return service.createPost(request);
     }
 
+    @PutMapping("/posts/{id}")
+    public RecruitPost updatePost(@PathVariable long id, @RequestBody PostRequest request) {
+        return service.updatePost(id, request);
+    }
+
+    @DeleteMapping("/posts/{id}")
+    public ResponseEntity<Void> deletePost(@PathVariable long id) {
+        service.deletePost(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/teams")
     public List<Team> teams(@RequestParam(required = false) String keyword, @RequestParam(required = false) Long categoryId) {
         return service.teams(keyword, categoryId);
@@ -168,9 +213,26 @@ public class ApiController {
         return service.createTeam(request);
     }
 
+    @PutMapping("/teams/{id}")
+    public Team updateTeam(@PathVariable long id, @RequestBody TeamRequest request) {
+        return service.updateTeam(id, request);
+    }
+
+    @DeleteMapping("/teams/{id}")
+    public ResponseEntity<Void> deleteTeam(@PathVariable long id, @RequestParam long leaderId) {
+        service.deleteTeam(id, leaderId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/teams/{id}/members")
     public List<TeamMember> teamMembers(@PathVariable long id) {
         return service.teamMembers(id);
+    }
+
+    @DeleteMapping("/teams/{id}/members/{userId}")
+    public ResponseEntity<Void> removeTeamMember(@PathVariable long id, @PathVariable long userId) {
+        service.removeTeamMember(id, userId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/teams/{id}/applications")

@@ -594,6 +594,14 @@ textarea:focus {
   gap: 12px;
 }
 
+.team-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .hot-item strong {
   color: #8b1e2d;
 }
@@ -810,6 +818,15 @@ textarea {
 
 .secondary-button:hover {
   background: #f8fafc;
+}
+
+.danger-button {
+  border-color: #f3b4b4;
+  color: #b91c1c;
+}
+
+.danger-button:hover {
+  background: #fff1f1;
 }
 
 .icon-button.success {
@@ -1119,6 +1136,30 @@ select:disabled {
   color: #166534;
   font-style: normal;
   font-weight: 700;
+}
+
+.managed-team-card {
+  min-width: 0;
+}
+
+.managed-team-card strong,
+.managed-team-card span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.managed-team-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.managed-team-actions .row-actions {
+  flex-shrink: 0;
 }
 
 .team-link {
