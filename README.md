@@ -35,6 +35,25 @@ http://localhost:5173/
 
 后端启动时会自动创建业务表，并补齐旧表缺少的必要字段。项目不再使用后端内置 List 作为业务数据源，也不会在启动时自动插入任何业务数据。
 
+项目同时提供了独立 SQL 脚本，方便首次部署、换电脑、答辩演示或清空重建数据库：
+
+- `backend/database/schema.sql`：创建数据库、业务表、索引和外键。
+- `backend/database/seed-demo.sql`：插入演示数据，演示账号密码统一为 `123456`。
+- `backend/database/README.md`：不同场景下的使用说明。
+
+空数据库初始化：
+
+```bash
+mysql -u root -p < backend/database/schema.sql
+```
+
+本地开发或答辩演示初始化：
+
+```bash
+mysql -u root -p < backend/database/schema.sql
+mysql -u root -p competition_teamup < backend/database/seed-demo.sql
+```
+
 ```bash
 export SERVER_PORT=8081
 export MYSQL_URL='jdbc:mysql://127.0.0.1:3306/competition_teamup?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true'
