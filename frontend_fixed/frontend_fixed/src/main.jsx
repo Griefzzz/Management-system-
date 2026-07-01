@@ -27,6 +27,7 @@ import { apiFetch, jsonHeaders } from './api'
 import './styles.css'
 
 const AUTH_USER_ID_KEY = 'competition-teamup.currentUserId'
+const ModalCloseContext = React.createContext(null)
 const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
 const TEAM_STATUS_OPTIONS = ['招募中', '暂停招募', '已满员']
 
@@ -1672,9 +1673,9 @@ function AnnouncementDetailModal({ announcement, onClose }) {
       <div className="announcement-detail">
         <p>{announcement.body}</p>
         <div className="modal-actions">
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             关闭
-          </button>
+          </ModalCloseButton>
         </div>
       </div>
     </ModalShell>
@@ -1817,32 +1818,77 @@ function PostsView({
 }
 
 function ModalShell({ title, eyebrow, icon, size = '', onClose, children }) {
+  const [closing, setClosing] = React.useState(false)
+  const closeTimerRef = React.useRef(null)
+
+  const requestClose = (afterClose) => {
+    if (closing) {
+      return
+    }
+    setClosing(true)
+    closeTimerRef.current = window.setTimeout(() => {
+      onClose()
+      if (typeof afterClose === 'function') {
+        afterClose()
+      }
+    }, 150)
+  }
+
+  React.useEffect(() => () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        requestClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  })
+
   return (
     <div
-      className="modal-backdrop"
+      className={`modal-backdrop${closing ? ' is-closing' : ''}`}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
-          onClose()
+          requestClose()
         }
       }}
     >
-      <section className={`modal-card ${size}`} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="modal-header">
-          <div>
-            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-            <h2>{title}</h2>
+      <ModalCloseContext.Provider value={requestClose}>
+        <section className={`modal-card ${size}`} role="dialog" aria-modal="true" aria-label={title}>
+          <div className="modal-header">
+            <div>
+              {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+              <h2>{title}</h2>
+            </div>
+            <div className="modal-tools">
+              {icon}
+              <button className="icon-button" onClick={() => requestClose()} title="关闭">
+                <X size={18} />
+              </button>
+            </div>
           </div>
-          <div className="modal-tools">
-            {icon}
-            <button className="icon-button" onClick={onClose} title="关闭">
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-        {children}
-      </section>
+          {children}
+        </section>
+      </ModalCloseContext.Provider>
     </div>
+  )
+}
+
+function ModalCloseButton({ className = 'secondary-button', afterClose, children }) {
+  const requestClose = React.useContext(ModalCloseContext)
+  return (
+    <button className={className} type="button" onClick={() => requestClose?.(afterClose)}>
+      {children}
+    </button>
   )
 }
 
@@ -1910,9 +1956,9 @@ function PostComposeModal({ data, currentUser, draftPost, setDraftPost, editing,
             </label>
           </div>
           <div className="modal-actions">
-            <button className="secondary-button" onClick={onClose}>
+            <ModalCloseButton>
               取消
-            </button>
+            </ModalCloseButton>
             <button className="action-button compact-action" onClick={savePost} disabled={!selectedTeamId || saving}>
               {editing ? <Save size={18} /> : <MessageSquarePlus size={18} />}
               {saving ? '处理中' : editing ? '保存招募令' : '发布招募令'}
@@ -1989,9 +2035,9 @@ function TeamCreateModal({ data, draftTeam, setDraftTeam, editing, saveTeam, sav
           <textarea rows={4} value={draftTeam.requirements} onChange={(event) => setDraftTeam({ ...draftTeam, requirements: event.target.value })} />
         </label>
         <div className="modal-actions">
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             取消
-          </button>
+          </ModalCloseButton>
           <button className="action-button compact-action" onClick={saveTeam} disabled={saving}>
             {editing ? <Save size={18} /> : <Users size={18} />}
             {saving ? '处理中' : editing ? '保存队伍资料' : '创建队伍'}
@@ -2022,9 +2068,9 @@ function ApplyModal({ team, currentUser, draftApplication, setDraftApplication, 
             <textarea value={draftApplication} onChange={(event) => setDraftApplication(event.target.value)} rows={6} />
           </label>
           <div className="modal-actions">
-            <button className="secondary-button" onClick={onClose}>
+            <ModalCloseButton>
               取消
-            </button>
+            </ModalCloseButton>
             <button className="action-button compact-action" onClick={onSubmit} disabled={!draftApplication.trim() || submitting}>
               <ClipboardList size={18} />
               {submitting ? '提交中' : '提交申请'}
@@ -2183,9 +2229,9 @@ function ApplicantProfileModal({ data, user, team, application, onClose }) {
         </div>
 
         <div className="modal-actions">
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             关闭
-          </button>
+          </ModalCloseButton>
         </div>
       </div>
     </ModalShell>
@@ -2266,9 +2312,9 @@ function UserProfileModal({ data, user, team, currentUser, kickTeamMember, trans
               {submittingAction === `member-kick-${team.id}-${user.id}` ? '移出中' : '移出队伍'}
             </button>
           )}
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             关闭
-          </button>
+          </ModalCloseButton>
         </div>
       </div>
     </ModalShell>
@@ -2318,41 +2364,29 @@ function RecruitPostDetailModal({ data, currentUser, post, openApplyModal, openE
         </div>
         <div className="modal-actions">
           {!alreadyInTeam && applicationState.canApply && (
-            <button
-              className="action-button compact-action"
-              onClick={() => {
-                onClose()
-                openApplyModal(team.id)
-              }}
-            >
+            <ModalCloseButton className="action-button compact-action" afterClose={() => openApplyModal(team.id)}>
               <ClipboardList size={18} />
               申请加入该队伍
-            </button>
+            </ModalCloseButton>
           )}
           {!applicationState.canApply && (
             <span className="muted-line">{applicationState.detail}</span>
           )}
           {canManagePost && (
             <>
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  onClose()
-                  openEditPostModal(post)
-                }}
-              >
+              <ModalCloseButton className="secondary-button" afterClose={() => openEditPostModal(post)}>
                 <Pencil size={18} />
                 编辑招募令
-              </button>
+              </ModalCloseButton>
               <button className="secondary-button danger-button" onClick={() => deletePost(post)} disabled={submittingAction === `post-delete-${post.id}`}>
                 <Trash2 size={18} />
                 {submittingAction === `post-delete-${post.id}` ? '删除中' : '删除招募令'}
               </button>
             </>
           )}
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             关闭
-          </button>
+          </ModalCloseButton>
         </div>
       </div>
     </ModalShell>
@@ -2969,9 +3003,9 @@ function ProfileEditModal({ profileForm, setProfileForm, uploadAvatar, isSaving,
           </label>
         </div>
         <div className="modal-actions">
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             取消
-          </button>
+          </ModalCloseButton>
           <button className="action-button compact-action" onClick={onSave} disabled={isSaving}>
             <Save size={18} />
             {isSaving ? '保存中' : '保存资料'}
@@ -2994,9 +3028,9 @@ function AnnouncementModal({ editing, announcementForm, setAnnouncementForm, sav
           <textarea rows={6} value={announcementForm.body} onChange={(event) => setAnnouncementForm({ ...announcementForm, body: event.target.value })} />
         </label>
         <div className="modal-actions">
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             取消
-          </button>
+          </ModalCloseButton>
           <button className="action-button compact-action" onClick={onSave} disabled={saving}>
             <Bell size={18} />
             {saving ? '处理中' : editing ? '保存公告' : '发布公告'}
@@ -3030,9 +3064,9 @@ function CategoryModal({ editing, categoryForm, setCategoryForm, saving, onSave,
           </label>
         </div>
         <div className="modal-actions">
-          <button className="secondary-button" onClick={onClose}>
+          <ModalCloseButton>
             取消
-          </button>
+          </ModalCloseButton>
           <button className="action-button compact-action" onClick={onSave} disabled={saving}>
             <Save size={18} />
             {saving ? '处理中' : editing ? '保存分类' : '创建分类'}
