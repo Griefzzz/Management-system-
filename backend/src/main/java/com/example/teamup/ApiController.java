@@ -327,6 +327,12 @@ public class ApiController {
         return service.markAllNotificationsRead(userId);
     }
 
+    @DeleteMapping("/notifications/{id}")
+    public ResponseEntity<Void> deleteNotification(@PathVariable long id, @RequestParam long userId) {
+        service.deleteNotification(id, userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/admin/stats")
     public Object stats(@RequestParam long operatorId) {
         return service.stats(operatorId);

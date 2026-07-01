@@ -154,7 +154,12 @@ public class MySqlInitializer {
         ensureIndex(connection, "recruit_posts", "idx_post_author", "ALTER TABLE recruit_posts ADD INDEX idx_post_author (author_id)");
         ensureIndex(connection, "recruit_posts", "idx_post_team", "ALTER TABLE recruit_posts ADD INDEX idx_post_team (team_id)");
         ensureIndex(connection, "recruit_posts", "idx_post_category", "ALTER TABLE recruit_posts ADD INDEX idx_post_category (category_id)");
+        ensureIndex(connection, "recruit_posts", "idx_post_created", "ALTER TABLE recruit_posts ADD INDEX idx_post_created (created_at)");
+        ensureIndex(connection, "teams", "idx_team_status", "ALTER TABLE teams ADD INDEX idx_team_status (status)");
+        ensureIndex(connection, "team_members", "idx_member_team_user", "ALTER TABLE team_members ADD INDEX idx_member_team_user (team_id, user_id)");
         ensureIndex(connection, "team_applications", "idx_application_user", "ALTER TABLE team_applications ADD INDEX idx_application_user (user_id)");
+        ensureIndex(connection, "team_applications", "idx_application_user_team_status", "ALTER TABLE team_applications ADD INDEX idx_application_user_team_status (user_id, team_id, status)");
+        ensureIndex(connection, "notifications", "idx_notification_user_read", "ALTER TABLE notifications ADD INDEX idx_notification_user_read (user_id, read_at)");
         ensureForeignKeys(connection);
     }
 

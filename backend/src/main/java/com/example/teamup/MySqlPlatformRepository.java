@@ -32,7 +32,6 @@ import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -53,15 +52,18 @@ public class MySqlPlatformRepository {
     private final String url;
     private final String username;
     private final String password;
+    private final RecommendationService recommendationService;
 
     public MySqlPlatformRepository(
         @Value("${spring.datasource.url}") String url,
         @Value("${spring.datasource.username}") String username,
-        @Value("${spring.datasource.password}") String password
+        @Value("${spring.datasource.password}") String password,
+        RecommendationService recommendationService
     ) {
         this.url = url;
         this.username = username;
         this.password = password;
+        this.recommendationService = recommendationService;
     }
 
     public BootstrapData bootstrap() {
@@ -85,7 +87,7 @@ public class MySqlPlatformRepository {
                 announcements,
                 notifications,
                 stats(fullUsers, categories, teams, posts, applications),
-                recommendations(fullUsers, categories, teams, posts, 1L)
+                recommendationService.recommend(fullUsers, categories, teams, members, applications, posts, 1L)
             );
         });
     }
@@ -488,8 +490,8 @@ public class MySqlPlatformRepository {
     }
 
     public List<Recommendation> recommendations(long userId) {
-        return withConnection(connection -> recommendations(allUsers(connection), allCategories(connection), allTeams(connection),
-            allPosts(connection), userId));
+        return withConnection(connection -> recommendationService.recommend(allUsers(connection), allCategories(connection),
+            allTeams(connection), allMembers(connection), allApplications(connection), allPosts(connection), userId));
     }
 
     public List<CompetitionCategory> categories() {
@@ -571,7 +573,10 @@ public class MySqlPlatformRepository {
     public void deleteAnnouncement(long id, long operatorId) {
         withTransaction(connection -> {
             requireAdmin(connection, operatorId);
-            update(connection, "DELETE FROM announcements WHERE id = ?", id);
+            int deleted = update(connection, "DELETE FROM announcements WHERE id = ?", id);
+            if (deleted == 0) {
+                throw new IllegalArgumentException("Announcement not found");
+            }
             return null;
         });
     }
@@ -594,6 +599,17 @@ public class MySqlPlatformRepository {
         return withTransaction(connection -> {
             update(connection, "UPDATE notifications SET read_at = ? WHERE user_id = ? AND (read_at IS NULL OR read_at = '')", now(), userId);
             return userNotifications(connection, userId);
+        });
+    }
+
+    public void deleteNotification(long id, long userId) {
+        withTransaction(connection -> {
+            Notification notification = findNotification(connection, id);
+            if (notification.userId() != userId) {
+                throw new SecurityException("只能删除自己的通知");
+            }
+            update(connection, "DELETE FROM notifications WHERE id = ?", id);
+            return null;
         });
     }
 
@@ -1053,52 +1069,6 @@ public class MySqlPlatformRepository {
         });
         int pending = (int) applications.stream().filter(application -> "待审核".equals(application.status())).count();
         return new DashboardStats(users.size(), teams.size(), posts.size(), applications.size(), pending, categoryCounts);
-    }
-
-    private List<Recommendation> recommendations(
-        List<UserProfile> users,
-        List<CompetitionCategory> categories,
-        List<Team> teams,
-        List<RecruitPost> posts,
-        long userId
-    ) {
-        if (users.isEmpty()) {
-            return List.of();
-        }
-        UserProfile user = users.stream().filter(item -> item.id() == userId).findFirst().orElse(users.getFirst());
-        return posts.stream()
-            .map(post -> recommendationFor(user, post, teams, categories))
-            .filter(recommendation -> recommendation.score() > 0)
-            .sorted(Comparator.comparing(Recommendation::score).reversed())
-            .limit(5)
-            .toList();
-    }
-
-    private Recommendation recommendationFor(UserProfile user, RecruitPost post, List<Team> teams, List<CompetitionCategory> categories) {
-        Team team = teams.stream().filter(item -> item.id() == post.teamId()).findFirst().orElse(null);
-        CompetitionCategory category = categories.stream().filter(item -> item.id() == post.categoryId()).findFirst().orElse(null);
-        List<String> reasons = new ArrayList<>();
-        int score = 0;
-        if (category != null && user.interests().contains(category.name())) {
-            score += 35;
-            reasons.add("竞赛方向一致");
-        }
-        if (team != null && team.school().equals(user.school())) {
-            score += 20;
-            reasons.add("同校沟通便利");
-        }
-        String haystack = (post.title() + " " + post.body() + " " + (team == null ? "" : team.requirements())).toLowerCase(Locale.ROOT);
-        for (String skill : user.skillTags()) {
-            if (haystack.contains(skill.toLowerCase(Locale.ROOT))) {
-                score += 12;
-                reasons.add("匹配技能：" + skill);
-            }
-        }
-        if (team != null && "招募中".equals(team.status())) {
-            score += 10;
-            reasons.add("队伍正在招募");
-        }
-        return new Recommendation(team == null ? 0 : team.id(), post.id(), Math.min(score, 99), reasons.stream().distinct().toList());
     }
 
     private List<UserProfile> safeUsers(List<UserProfile> users) {

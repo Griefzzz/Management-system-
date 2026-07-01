@@ -187,6 +187,10 @@ public class PlatformService {
         return repository.markAllNotificationsRead(userId);
     }
 
+    public void deleteNotification(long id, long userId) {
+        repository.deleteNotification(id, userId);
+    }
+
     public List<TeamMember> members() {
         return repository.members();
     }
