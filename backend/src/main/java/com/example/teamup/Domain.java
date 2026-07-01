@@ -40,6 +40,9 @@ public final class Domain {
     ) {
     }
 
+    public record CategoryRequest(String name, String description, String color) {
+    }
+
     public record Team(
         long id,
         String name,
@@ -102,6 +105,27 @@ public final class Domain {
     public record AnnouncementRequest(String title, String body) {
     }
 
+    public record Notification(
+        long id,
+        long userId,
+        String type,
+        String title,
+        String body,
+        boolean read,
+        String createdAt,
+        String readAt
+    ) {
+    }
+
+    public record PageResult<T>(
+        List<T> items,
+        int page,
+        int size,
+        long total,
+        int totalPages
+    ) {
+    }
+
     public record DashboardStats(
         int userCount,
         int teamCount,
@@ -128,6 +152,7 @@ public final class Domain {
         List<RecruitPost> posts,
         List<TeamApplication> applications,
         List<Announcement> announcements,
+        List<Notification> notifications,
         DashboardStats stats,
         List<Recommendation> recommendations
     ) {
@@ -153,6 +178,9 @@ public final class Domain {
         String avatar,
         String avatarText
     ) {
+    }
+
+    public record RoleUpdateRequest(String role) {
     }
 
     public record TeamRequest(
@@ -183,5 +211,8 @@ public final class Domain {
     }
 
     public record ReviewRequest(String status) {
+    }
+
+    public record LeaderTransferRequest(long requesterId, long newLeaderId) {
     }
 }

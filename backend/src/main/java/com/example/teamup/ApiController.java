@@ -4,13 +4,18 @@ import com.example.teamup.Domain.Announcement;
 import com.example.teamup.Domain.AnnouncementRequest;
 import com.example.teamup.Domain.ApplicationRequest;
 import com.example.teamup.Domain.BootstrapData;
+import com.example.teamup.Domain.CategoryRequest;
 import com.example.teamup.Domain.CompetitionCategory;
+import com.example.teamup.Domain.LeaderTransferRequest;
 import com.example.teamup.Domain.LoginRequest;
+import com.example.teamup.Domain.Notification;
+import com.example.teamup.Domain.PageResult;
 import com.example.teamup.Domain.PostRequest;
 import com.example.teamup.Domain.ProfileRequest;
 import com.example.teamup.Domain.RecruitPost;
 import com.example.teamup.Domain.RegisterRequest;
 import com.example.teamup.Domain.ReviewRequest;
+import com.example.teamup.Domain.RoleUpdateRequest;
 import com.example.teamup.Domain.Team;
 import com.example.teamup.Domain.TeamApplication;
 import com.example.teamup.Domain.TeamMember;
@@ -75,6 +80,15 @@ public class ApiController {
     @PutMapping("/users/{id}")
     public UserProfile updateProfile(@PathVariable long id, @RequestBody ProfileRequest request) {
         return service.updateProfile(id, request);
+    }
+
+    @PatchMapping("/users/{id}/role")
+    public UserProfile updateUserRole(
+        @PathVariable long id,
+        @RequestParam long operatorId,
+        @RequestBody RoleUpdateRequest request
+    ) {
+        return service.updateUserRole(id, operatorId, request);
     }
 
     @PostMapping("/users/{id}/avatar")
@@ -142,9 +156,30 @@ public class ApiController {
         return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
     }
 
+    @org.springframework.web.bind.annotation.ExceptionHandler(SecurityException.class)
+    public ResponseEntity<Map<String, String>> forbidden(SecurityException exception) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", exception.getMessage()));
+    }
+
     @GetMapping("/categories")
     public List<CompetitionCategory> categories() {
         return service.categories();
+    }
+
+    @PostMapping("/categories")
+    public CompetitionCategory createCategory(@RequestParam long operatorId, @RequestBody CategoryRequest request) {
+        return service.createCategory(operatorId, request);
+    }
+
+    @PutMapping("/categories/{id}")
+    public CompetitionCategory updateCategory(@PathVariable long id, @RequestParam long operatorId, @RequestBody CategoryRequest request) {
+        return service.updateCategory(id, operatorId, request);
+    }
+
+    @DeleteMapping("/categories/{id}")
+    public ResponseEntity<Void> deleteCategory(@PathVariable long id, @RequestParam long operatorId) {
+        service.deleteCategory(id, operatorId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/announcements")
@@ -153,18 +188,18 @@ public class ApiController {
     }
 
     @PostMapping("/announcements")
-    public Announcement createAnnouncement(@RequestBody AnnouncementRequest request) {
-        return service.createAnnouncement(request);
+    public Announcement createAnnouncement(@RequestParam long operatorId, @RequestBody AnnouncementRequest request) {
+        return service.createAnnouncement(operatorId, request);
     }
 
     @PutMapping("/announcements/{id}")
-    public Announcement updateAnnouncement(@PathVariable long id, @RequestBody AnnouncementRequest request) {
-        return service.updateAnnouncement(id, request);
+    public Announcement updateAnnouncement(@PathVariable long id, @RequestParam long operatorId, @RequestBody AnnouncementRequest request) {
+        return service.updateAnnouncement(id, operatorId, request);
     }
 
     @DeleteMapping("/announcements/{id}")
-    public ResponseEntity<Void> deleteAnnouncement(@PathVariable long id) {
-        service.deleteAnnouncement(id);
+    public ResponseEntity<Void> deleteAnnouncement(@PathVariable long id, @RequestParam long operatorId) {
+        service.deleteAnnouncement(id, operatorId);
         return ResponseEntity.noContent().build();
     }
 
@@ -175,6 +210,17 @@ public class ApiController {
         @RequestParam(defaultValue = "new") String sort
     ) {
         return service.posts(keyword, categoryId, sort);
+    }
+
+    @GetMapping("/posts/page")
+    public PageResult<RecruitPost> pagedPosts(
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) Long categoryId,
+        @RequestParam(defaultValue = "new") String sort,
+        @RequestParam(defaultValue = "1") int page,
+        @RequestParam(defaultValue = "8") int size
+    ) {
+        return service.pagedPosts(keyword, categoryId, sort, page, size);
     }
 
     @GetMapping("/posts/{id}")
@@ -230,9 +276,14 @@ public class ApiController {
     }
 
     @DeleteMapping("/teams/{id}/members/{userId}")
-    public ResponseEntity<Void> removeTeamMember(@PathVariable long id, @PathVariable long userId) {
-        service.removeTeamMember(id, userId);
+    public ResponseEntity<Void> removeTeamMember(@PathVariable long id, @PathVariable long userId, @RequestParam long requesterId) {
+        service.removeTeamMember(id, userId, requesterId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/teams/{id}/leader")
+    public Team transferLeader(@PathVariable long id, @RequestBody LeaderTransferRequest request) {
+        return service.transferLeader(id, request);
     }
 
     @PostMapping("/teams/{id}/applications")
@@ -250,13 +301,34 @@ public class ApiController {
         return service.review(id, request);
     }
 
+    @DeleteMapping("/applications/{id}")
+    public ResponseEntity<Void> deleteApplication(@PathVariable long id, @RequestParam long userId) {
+        service.deleteApplication(id, userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/recommendations")
     public Object recommendations(@RequestParam(defaultValue = "1") long userId) {
         return service.recommendations(userId);
     }
 
+    @GetMapping("/notifications")
+    public List<Notification> notifications(@RequestParam long userId) {
+        return service.notifications(userId);
+    }
+
+    @PatchMapping("/notifications/{id}/read")
+    public Notification markNotificationRead(@PathVariable long id) {
+        return service.markNotificationRead(id);
+    }
+
+    @PatchMapping("/notifications/read-all")
+    public List<Notification> markAllNotificationsRead(@RequestParam long userId) {
+        return service.markAllNotificationsRead(userId);
+    }
+
     @GetMapping("/admin/stats")
-    public Object stats() {
-        return service.stats();
+    public Object stats(@RequestParam long operatorId) {
+        return service.stats(operatorId);
     }
 }

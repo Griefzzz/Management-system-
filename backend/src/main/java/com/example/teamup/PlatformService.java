@@ -4,15 +4,20 @@ import com.example.teamup.Domain.ApplicationRequest;
 import com.example.teamup.Domain.Announcement;
 import com.example.teamup.Domain.AnnouncementRequest;
 import com.example.teamup.Domain.BootstrapData;
+import com.example.teamup.Domain.CategoryRequest;
 import com.example.teamup.Domain.CompetitionCategory;
 import com.example.teamup.Domain.DashboardStats;
+import com.example.teamup.Domain.LeaderTransferRequest;
 import com.example.teamup.Domain.LoginRequest;
+import com.example.teamup.Domain.Notification;
+import com.example.teamup.Domain.PageResult;
 import com.example.teamup.Domain.PostRequest;
 import com.example.teamup.Domain.ProfileRequest;
 import com.example.teamup.Domain.Recommendation;
 import com.example.teamup.Domain.RecruitPost;
 import com.example.teamup.Domain.RegisterRequest;
 import com.example.teamup.Domain.ReviewRequest;
+import com.example.teamup.Domain.RoleUpdateRequest;
 import com.example.teamup.Domain.Team;
 import com.example.teamup.Domain.TeamApplication;
 import com.example.teamup.Domain.TeamMember;
@@ -54,8 +59,16 @@ public class PlatformService {
         return repository.updateAvatar(id, avatarUrl);
     }
 
+    public UserProfile updateUserRole(long id, long operatorId, RoleUpdateRequest request) {
+        return repository.updateUserRole(id, operatorId, request);
+    }
+
     public List<RecruitPost> posts(String keyword, Long categoryId, String sort) {
         return repository.posts(keyword, categoryId, sort);
+    }
+
+    public PageResult<RecruitPost> pagedPosts(String keyword, Long categoryId, String sort, int page, int size) {
+        return repository.pagedPosts(keyword, categoryId, sort, page, size);
     }
 
     public Optional<RecruitPost> post(long id) {
@@ -98,8 +111,12 @@ public class PlatformService {
         return repository.teamMembers(teamId);
     }
 
-    public void removeTeamMember(long teamId, long userId) {
-        repository.removeTeamMember(teamId, userId);
+    public void removeTeamMember(long teamId, long userId, long requesterId) {
+        repository.removeTeamMember(teamId, userId, requesterId);
+    }
+
+    public Team transferLeader(long teamId, LeaderTransferRequest request) {
+        return repository.transferLeader(teamId, request);
     }
 
     public TeamApplication apply(long teamId, ApplicationRequest request) {
@@ -110,12 +127,16 @@ public class PlatformService {
         return repository.review(id, request);
     }
 
+    public void deleteApplication(long id, long userId) {
+        repository.deleteApplication(id, userId);
+    }
+
     public List<TeamApplication> applications() {
         return repository.applications();
     }
 
-    public DashboardStats stats() {
-        return repository.stats();
+    public DashboardStats stats(long operatorId) {
+        return repository.stats(operatorId);
     }
 
     public List<Recommendation> recommendations(long userId) {
@@ -126,20 +147,44 @@ public class PlatformService {
         return repository.categories();
     }
 
+    public CompetitionCategory createCategory(long operatorId, CategoryRequest request) {
+        return repository.createCategory(operatorId, request);
+    }
+
+    public CompetitionCategory updateCategory(long id, long operatorId, CategoryRequest request) {
+        return repository.updateCategory(id, operatorId, request);
+    }
+
+    public void deleteCategory(long id, long operatorId) {
+        repository.deleteCategory(id, operatorId);
+    }
+
     public List<Announcement> announcements() {
         return repository.announcements();
     }
 
-    public Announcement createAnnouncement(AnnouncementRequest request) {
-        return repository.createAnnouncement(request);
+    public Announcement createAnnouncement(long operatorId, AnnouncementRequest request) {
+        return repository.createAnnouncement(operatorId, request);
     }
 
-    public Announcement updateAnnouncement(long id, AnnouncementRequest request) {
-        return repository.updateAnnouncement(id, request);
+    public Announcement updateAnnouncement(long id, long operatorId, AnnouncementRequest request) {
+        return repository.updateAnnouncement(id, operatorId, request);
     }
 
-    public void deleteAnnouncement(long id) {
-        repository.deleteAnnouncement(id);
+    public void deleteAnnouncement(long id, long operatorId) {
+        repository.deleteAnnouncement(id, operatorId);
+    }
+
+    public List<Notification> notifications(long userId) {
+        return repository.notifications(userId);
+    }
+
+    public Notification markNotificationRead(long id) {
+        return repository.markNotificationRead(id);
+    }
+
+    public List<Notification> markAllNotificationsRead(long userId) {
+        return repository.markAllNotificationsRead(userId);
     }
 
     public List<TeamMember> members() {

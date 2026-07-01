@@ -26,8 +26,9 @@ import {
 import './styles.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api'
-const ADMIN_PASSWORD = '123'
+const AUTH_USER_ID_KEY = 'competition-teamup.currentUserId'
 const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
+const TEAM_STATUS_OPTIONS = ['招募中', '暂停招募', '已满员']
 
 const emptyData = {
   users: [],
@@ -37,6 +38,7 @@ const emptyData = {
   posts: [],
   applications: [],
   announcements: [],
+  notifications: [],
   stats: {
     userCount: 0,
     teamCount: 0,
@@ -67,24 +69,23 @@ const guestUser = {
 }
 
 function App() {
+  const initialUserId = readStoredUserId()
   const [data, setData] = React.useState(emptyData)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
   const [postResults, setPostResults] = React.useState([])
-  const [view, setView] = React.useState('hall')
+  const [postPage, setPostPage] = React.useState(1)
+  const [postPageInfo, setPostPageInfo] = React.useState({ page: 1, size: 8, total: 0, totalPages: 1 })
+  const [view, setView] = React.useState(initialUserId ? 'hall' : 'auth')
   const [query, setQuery] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
   const [selectedPostId, setSelectedPostId] = React.useState(2)
   const [hallSort, setHallSort] = React.useState('new')
-  const [currentUserId, setCurrentUserId] = React.useState(1)
+  const [currentUserId, setCurrentUserId] = React.useState(initialUserId)
   const [authMode, setAuthMode] = React.useState('login')
   const [notice, setNotice] = React.useState('')
   const [noticeLeaving, setNoticeLeaving] = React.useState(false)
-  const [adminUnlocked, setAdminUnlocked] = React.useState(false)
-  const [adminPasswordOpen, setAdminPasswordOpen] = React.useState(false)
-  const [adminPassword, setAdminPassword] = React.useState('')
-  const [adminPasswordError, setAdminPasswordError] = React.useState('')
-  const [loginForm, setLoginForm] = React.useState({ username: 'linyu', password: '123456' })
+  const [loginForm, setLoginForm] = React.useState({ username: '', password: '' })
   const [registerForm, setRegisterForm] = React.useState({ username: '', password: '', name: '', school: '', grade: '2024级' })
   const [composeOpen, setComposeOpen] = React.useState(false)
   const [editingPostId, setEditingPostId] = React.useState(null)
@@ -93,11 +94,21 @@ function App() {
   const [applyOpen, setApplyOpen] = React.useState(false)
   const [applyTeamId, setApplyTeamId] = React.useState(null)
   const [detailTeamId, setDetailTeamId] = React.useState(null)
+  const [profileUserId, setProfileUserId] = React.useState(null)
+  const [profileTeamId, setProfileTeamId] = React.useState(null)
+  const [postDetailId, setPostDetailId] = React.useState(null)
   const [announcementOpen, setAnnouncementOpen] = React.useState(false)
   const [editingAnnouncementId, setEditingAnnouncementId] = React.useState(null)
+  const [categoryOpen, setCategoryOpen] = React.useState(false)
+  const [editingCategoryId, setEditingCategoryId] = React.useState(null)
   const [announcementForm, setAnnouncementForm] = React.useState({
     title: '组队平台使用提醒',
     body: '请各位同学完善个人资料后再提交入队申请，队长可在队伍空间中审核申请。'
+  })
+  const [categoryForm, setCategoryForm] = React.useState({
+    name: '',
+    description: '',
+    color: '#64748b'
   })
   const [draftPost, setDraftPost] = React.useState({
     title: '全国数模队伍补充招募论文队友',
@@ -120,10 +131,11 @@ function App() {
   const [draftApplication, setDraftApplication] = React.useState('我对这个方向感兴趣，可以稳定参与讨论和任务推进。')
 
   const switchView = (nextView) => {
+    const targetView = currentUserId || nextView === 'auth' ? nextView : 'auth'
     if (nextView !== view) {
       setQuery('')
     }
-    setView(nextView)
+    setView(targetView)
   }
 
   const refreshData = React.useCallback(async () => {
@@ -132,10 +144,12 @@ function App() {
       throw new Error('backend unavailable')
     }
     const payload = await response.json()
-    setData(payload)
-    setPostResults(payload.posts)
+    const nextData = { ...emptyData, ...payload, notifications: payload.notifications || [] }
+    setData(nextData)
+    setPostResults(nextData.posts)
+    setPostPageInfo({ page: 1, size: 8, total: nextData.posts.length, totalPages: Math.max(1, Math.ceil(nextData.posts.length / 8)) })
     setLoadError('')
-    return payload
+    return nextData
   }, [])
 
   React.useEffect(() => {
@@ -162,14 +176,53 @@ function App() {
     }
   }, [notice])
 
-  const currentUser = userById(data, currentUserId) || guestUser
+  const currentUser = currentUserId ? data.users.find((user) => user.id === currentUserId) || guestUser : guestUser
+  const isAuthenticated = Boolean(currentUserId && currentUser.id)
+  const canAccessAdmin = hasAdminRole(currentUser)
+  const canManageRoles = isSuperAdminRole(currentUser)
   const filteredPosts = postResults
   const hallPosts = postResults.slice(0, 10)
   const selectedPost = filteredPosts.find((post) => post.id === selectedPostId) || filteredPosts[0] || null
   const selectedTeam = selectedPost ? teamById(data, selectedPost.teamId) : null
   const applyTargetTeam = applyTeamId ? data.teams.find((team) => team.id === applyTeamId) : selectedTeam
   const detailTeam = detailTeamId ? data.teams.find((team) => team.id === detailTeamId) : null
-  const showSearch = view === 'hall' || view === 'posts'
+  const profileUser = profileUserId ? data.users.find((user) => user.id === profileUserId) : null
+  const profileTeam = profileTeamId ? data.teams.find((team) => team.id === profileTeamId) : null
+  const detailPost = postDetailId ? data.posts.find((post) => post.id === postDetailId) : null
+  const currentNotifications = (data.notifications || [])
+    .filter((notification) => notification.userId === currentUser.id)
+    .sort((left, right) => right.id - left.id)
+  const showSearch = isAuthenticated && (view === 'hall' || view === 'posts')
+
+  React.useEffect(() => {
+    if (loading || loadError) {
+      return
+    }
+    if (!currentUserId) {
+      setView('auth')
+      return
+    }
+    const storedUserExists = data.users.some((user) => user.id === currentUserId)
+    if (!storedUserExists) {
+      clearStoredUserId()
+      setCurrentUserId(null)
+      setView('auth')
+      setNotice('登录状态已失效，请重新登录')
+    }
+  }, [currentUserId, data.users, loadError, loading])
+
+  React.useEffect(() => {
+    if (!loading && !loadError && view === 'admin' && !canAccessAdmin) {
+      setView('hall')
+      setNotice('当前账号没有管理员权限')
+    }
+  }, [canAccessAdmin, loadError, loading, view])
+
+  React.useEffect(() => {
+    if (view === 'posts') {
+      setPostPage(1)
+    }
+  }, [categoryId, query, view])
 
   React.useEffect(() => {
     if (loading || loadError || !showSearch) {
@@ -185,15 +238,33 @@ function App() {
       params.set('categoryId', categoryId)
     }
     params.set('sort', view === 'hall' ? hallSort : 'hot')
+    if (view === 'posts') {
+      params.set('page', String(postPage))
+      params.set('size', '8')
+    }
 
-    fetch(`${API_BASE}/posts?${params.toString()}`, { signal: controller.signal })
+    fetch(`${API_BASE}${view === 'posts' ? '/posts/page' : '/posts'}?${params.toString()}`, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) {
           throw new Error('post search failed')
         }
         return response.json()
       })
-      .then((posts) => setPostResults(posts))
+      .then((payload) => {
+        const posts = view === 'posts' ? payload.items || [] : payload
+        setPostResults(posts)
+        if (view === 'posts') {
+          setPostPageInfo({
+            page: payload.page || postPage,
+            size: payload.size || 8,
+            total: payload.total || 0,
+            totalPages: payload.totalPages || 1
+          })
+          if (posts.length > 0 && !posts.some((post) => post.id === selectedPostId)) {
+            setSelectedPostId(posts[0].id)
+          }
+        }
+      })
       .catch((error) => {
         if (error.name !== 'AbortError') {
           setNotice('搜索失败，请稍后重试')
@@ -201,7 +272,7 @@ function App() {
       })
 
     return () => controller.abort()
-  }, [categoryId, hallSort, loadError, loading, query, showSearch, view])
+  }, [categoryId, hallSort, loadError, loading, postPage, query, selectedPostId, showSearch, view])
 
   const upsertUser = (user) => {
     setData((old) => {
@@ -212,6 +283,37 @@ function App() {
         stats: exists ? old.stats : { ...old.stats, userCount: old.stats.userCount + 1 }
       }
     })
+  }
+
+  const finishAuthentication = (user, message) => {
+    upsertUser(user)
+    storeUserId(user.id)
+    setCurrentUserId(user.id)
+    setView('profile')
+    setQuery('')
+    setNotice(message)
+  }
+
+  const closeSessionViews = () => {
+    setComposeOpen(false)
+    setTeamCreateOpen(false)
+    setApplyOpen(false)
+    setApplyTeamId(null)
+    setDetailTeamId(null)
+    setProfileUserId(null)
+    setProfileTeamId(null)
+    setPostDetailId(null)
+    setAnnouncementOpen(false)
+    setCategoryOpen(false)
+  }
+
+  const handleLogout = () => {
+    clearStoredUserId()
+    setCurrentUserId(null)
+    closeSessionViews()
+    setView('auth')
+    setLoginForm({ username: '', password: '' })
+    setNotice('已退出登录')
   }
 
   const handleLogin = async () => {
@@ -231,10 +333,7 @@ function App() {
         return
       }
       const user = await response.json()
-      upsertUser(user)
-      setCurrentUserId(user.id)
-      switchView('profile')
-      setNotice(`已登录：${user.name}`)
+      finishAuthentication(user, `已登录：${user.name}`)
     } catch {
       setNotice('登录失败，请确认后端和数据库正常运行')
     }
@@ -266,10 +365,7 @@ function App() {
         throw new Error('register failed')
       }
       const user = await response.json()
-      upsertUser(user)
-      setCurrentUserId(user.id)
-      switchView('profile')
-      setNotice(`账号已创建：${user.name}`)
+      finishAuthentication(user, `账号已创建：${user.name}`)
     } catch {
       setNotice('注册失败，请确认后端和数据库正常运行')
     }
@@ -412,32 +508,34 @@ function App() {
     setDetailTeamId(targetTeam.id)
   }
 
-  const openAdminEntry = () => {
-    if (adminUnlocked) {
-      switchView('admin')
+  const openUserProfileModal = (userId, teamId = null) => {
+    const targetUser = data.users.find((user) => user.id === Number(userId))
+    if (!targetUser) {
+      setNotice('未找到该用户资料')
       return
     }
-    setAdminPassword('')
-    setAdminPasswordError('')
-    setAdminPasswordOpen(true)
+    setProfileUserId(targetUser.id)
+    setProfileTeamId(teamId)
   }
 
-  const enterAdmin = () => {
-    if (adminPassword.trim() !== ADMIN_PASSWORD) {
-      setAdminPasswordError('管理员密码错误，请重新输入。')
+  const openPostDetailModal = (postId) => {
+    const targetPost = data.posts.find((post) => post.id === Number(postId))
+    if (!targetPost) {
+      setNotice('未找到该招募令')
       return
     }
-    setAdminUnlocked(true)
-    setAdminPasswordOpen(false)
-    setAdminPassword('')
-    setAdminPasswordError('')
+    setPostDetailId(targetPost.id)
+  }
+
+  const openAdminEntry = () => {
+    if (!canAccessAdmin) {
+      setNotice('当前账号没有管理员权限')
+      return
+    }
     switchView('admin')
   }
 
   const exitAdmin = () => {
-    setAdminUnlocked(false)
-    setAdminPassword('')
-    setAdminPasswordError('')
     if (view === 'admin') {
       switchView('hall')
     }
@@ -468,7 +566,7 @@ function App() {
       return
     }
     try {
-      const response = await fetch(`${API_BASE}/announcements${editingId ? `/${editingId}` : ''}`, {
+      const response = await fetch(`${API_BASE}/announcements${editingId ? `/${editingId}` : ''}?operatorId=${currentUserId}`, {
         method: editingId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -485,7 +583,8 @@ function App() {
         setEditingAnnouncementId(null)
         setNotice(editingId ? '公告已更新' : '公告已发布')
       } else {
-        throw new Error('announcement save failed')
+        setNotice(await responseMessage(response, '公告保存失败'))
+        return
       }
     } catch {
       setNotice('公告保存失败，请稍后重试')
@@ -494,14 +593,150 @@ function App() {
 
   const deleteAnnouncement = async (announcementId) => {
     try {
-      const response = await fetch(`${API_BASE}/announcements/${announcementId}`, { method: 'DELETE' })
+      const response = await fetch(`${API_BASE}/announcements/${announcementId}?operatorId=${currentUserId}`, { method: 'DELETE' })
       if (!response.ok) {
-        throw new Error('announcement delete failed')
+        setNotice(await responseMessage(response, '公告删除失败'))
+        return
       }
       setData((old) => ({ ...old, announcements: old.announcements.filter((announcement) => announcement.id !== announcementId) }))
       setNotice('公告已删除')
     } catch {
       setNotice('公告删除失败，请稍后重试')
+    }
+  }
+
+  const openCategoryModal = (category = null) => {
+    if (category) {
+      setEditingCategoryId(category.id)
+      setCategoryForm({
+        name: category.name,
+        description: category.description,
+        color: category.color || '#64748b'
+      })
+    } else {
+      setEditingCategoryId(null)
+      setCategoryForm({ name: '', description: '', color: '#64748b' })
+    }
+    setCategoryOpen(true)
+  }
+
+  const saveCategory = async () => {
+    const editingId = editingCategoryId
+    const payload = {
+      name: categoryForm.name.trim(),
+      description: categoryForm.description.trim(),
+      color: categoryForm.color || '#64748b'
+    }
+    if (!payload.name) {
+      setNotice('请填写分类名称')
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE}/categories${editingId ? `/${editingId}` : ''}?operatorId=${currentUserId}`, {
+        method: editingId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      if (!response.ok) {
+        setNotice(await responseMessage(response, '分类保存失败'))
+        return
+      }
+      await refreshData()
+      setCategoryOpen(false)
+      setEditingCategoryId(null)
+      setNotice(editingId ? '分类已更新' : '分类已创建')
+    } catch {
+      setNotice('分类保存失败，请稍后重试')
+    }
+  }
+
+  const deleteCategory = async (category) => {
+    if (!window.confirm(`确定删除「${category.name}」分类吗？已被队伍或招募令使用的分类不能删除。`)) {
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE}/categories/${category.id}?operatorId=${currentUserId}`, { method: 'DELETE' })
+      if (!response.ok) {
+        setNotice(await responseMessage(response, '分类删除失败'))
+        return
+      }
+      await refreshData()
+      setNotice('分类已删除')
+    } catch {
+      setNotice('分类删除失败，请稍后重试')
+    }
+  }
+
+  const updateUserRole = async (user, role) => {
+    if (!canManageRoles) {
+      setNotice('只有超级管理员可以发放管理员权限')
+      return
+    }
+    if (isSuperAdminRole(user)) {
+      setNotice('超级管理员身份只能在数据库中维护')
+      return
+    }
+    const message = role === 'ADMIN'
+      ? `确定将「${user.name}」设为管理员吗？`
+      : `确定取消「${user.name}」的管理员权限吗？`
+    if (!window.confirm(message)) {
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE}/users/${user.id}/role?operatorId=${currentUserId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role })
+      })
+      if (!response.ok) {
+        setNotice(await responseMessage(response, '权限更新失败'))
+        return
+      }
+      const savedUser = await response.json()
+      upsertUser(savedUser)
+      setNotice(role === 'ADMIN' ? '管理员权限已发放' : '管理员权限已取消')
+    } catch {
+      setNotice('权限更新失败，请稍后重试')
+    }
+  }
+
+  const markNotificationRead = async (notificationId) => {
+    try {
+      const response = await fetch(`${API_BASE}/notifications/${notificationId}/read`, { method: 'PATCH' })
+      if (!response.ok) {
+        throw new Error('notification read failed')
+      }
+      const savedNotification = await response.json()
+      setData((old) => ({
+        ...old,
+        notifications: (old.notifications || []).map((notification) => (
+          notification.id === savedNotification.id ? savedNotification : notification
+        ))
+      }))
+    } catch {
+      setNotice('通知状态更新失败，请稍后重试')
+    }
+  }
+
+  const markAllNotificationsRead = async () => {
+    if (!currentUserId) {
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE}/notifications/read-all?userId=${currentUserId}`, { method: 'PATCH' })
+      if (!response.ok) {
+        throw new Error('notifications read failed')
+      }
+      const savedNotifications = await response.json()
+      setData((old) => ({
+        ...old,
+        notifications: [
+          ...(old.notifications || []).filter((notification) => notification.userId !== currentUserId),
+          ...savedNotifications
+        ]
+      }))
+    } catch {
+      setNotice('通知状态更新失败，请稍后重试')
     }
   }
 
@@ -542,6 +777,7 @@ function App() {
           ? old.map((post) => (post.id === savedPost.id ? savedPost : post))
           : [savedPost, ...old]
       ))
+      setPostPage(1)
       setSelectedPostId(savedPost.id)
       setCategoryId(String(payload.categoryId))
       setQuery('')
@@ -575,6 +811,7 @@ function App() {
       }))
       setPostResults((old) => old.filter((item) => item.id !== post.id))
       setSelectedPostId(0)
+      setPostDetailId((old) => (old === post.id ? null : old))
       setNotice('招募帖已删除')
     } catch {
       setNotice('招募帖删除失败，请稍后重试')
@@ -639,6 +876,10 @@ function App() {
         const selectedPost = data.posts.find((post) => post.id === old)
         return selectedPost?.teamId === team.id ? 0 : old
       })
+      setPostDetailId((old) => {
+        const openedPost = data.posts.find((post) => post.id === old)
+        return openedPost?.teamId === team.id ? null : old
+      })
       setNotice(`已解散「${team.name}」`)
     } catch {
       setNotice('解散队伍失败，请稍后重试')
@@ -654,7 +895,7 @@ function App() {
       return
     }
     try {
-      const response = await fetch(`${API_BASE}/teams/${team.id}/members/${currentUserId}`, { method: 'DELETE' })
+      const response = await fetch(`${API_BASE}/teams/${team.id}/members/${currentUserId}?requesterId=${currentUserId}`, { method: 'DELETE' })
       if (!response.ok) {
         throw new Error('team leave failed')
       }
@@ -662,6 +903,70 @@ function App() {
       setNotice(`已退出「${team.name}」`)
     } catch {
       setNotice('退出队伍失败，请稍后重试')
+    }
+  }
+
+  const kickTeamMember = async (team, user) => {
+    if (!team || !user) {
+      setNotice('未找到队伍或成员信息')
+      return
+    }
+    if (team.leaderId !== currentUserId) {
+      setNotice('仅队长可以移除队伍成员')
+      return
+    }
+    if (team.leaderId === user.id) {
+      setNotice('不能移除队长')
+      return
+    }
+    if (!window.confirm(`确定将「${user.name}」移出「${team.name}」吗？移出后该成员将无法再访问队伍空间中的队伍记录。`)) {
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE}/teams/${team.id}/members/${user.id}?requesterId=${currentUserId}`, { method: 'DELETE' })
+      if (!response.ok) {
+        throw new Error('team member kick failed')
+      }
+      await refreshData()
+      setProfileUserId(null)
+      setProfileTeamId(null)
+      setNotice(`已将「${user.name}」移出队伍`)
+    } catch {
+      setNotice('移除成员失败，请稍后重试')
+    }
+  }
+
+  const transferTeamLeader = async (team, user) => {
+    if (!team || !user) {
+      setNotice('未找到队伍或成员信息')
+      return
+    }
+    if (team.leaderId !== currentUserId) {
+      setNotice('仅当前队长可以转让队长')
+      return
+    }
+    if (team.leaderId === user.id) {
+      setNotice('该成员已经是队长')
+      return
+    }
+    if (!window.confirm(`确定将「${team.name}」的队长转让给「${user.name}」吗？转让后你将变为普通成员，队伍资料和招募令管理权限会交给新队长。`)) {
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE}/teams/${team.id}/leader`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requesterId: currentUserId, newLeaderId: user.id })
+      })
+      if (!response.ok) {
+        throw new Error('leader transfer failed')
+      }
+      await refreshData()
+      setProfileUserId(null)
+      setProfileTeamId(null)
+      setNotice(`已将「${team.name}」的队长转让给「${user.name}」`)
+    } catch {
+      setNotice('转让队长失败，请稍后重试')
     }
   }
 
@@ -734,6 +1039,28 @@ function App() {
     }
   }
 
+  const deleteMyApplication = async (application) => {
+    const targetTeam = teamById(data, application.teamId)
+    const pending = application.status === '待审核'
+    const message = pending
+      ? `确定撤销对「${targetTeam.name}」的入队申请吗？`
+      : `确定删除「${targetTeam.name}」的申请记录吗？这不会影响已加入的队伍成员关系。`
+    if (!window.confirm(message)) {
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE}/applications/${application.id}?userId=${currentUserId}`, { method: 'DELETE' })
+      if (!response.ok) {
+        setNotice(await responseMessage(response, pending ? '申请撤销失败' : '申请记录删除失败'))
+        return
+      }
+      await refreshData()
+      setNotice(pending ? '入队申请已撤销' : '申请记录已删除')
+    } catch {
+      setNotice(pending ? '申请撤销失败，请稍后重试' : '申请记录删除失败，请稍后重试')
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="site-header">
@@ -743,31 +1070,43 @@ function App() {
             <span className="site-subtitle">Management Information System Course Project</span>
           </div>
           <div className="user-bar">
-            <span>当前登录：{currentUser.name}</span>
-            <button className="admin-link" onClick={() => switchView('auth')}>
-              <LogIn size={16} />
-              登录注册
-            </button>
-            <button className="admin-link" onClick={openAdminEntry}>
-              <ShieldCheck size={16} />
-              {adminUnlocked ? '管理员后台' : '管理员入口'}
-            </button>
+            {isAuthenticated ? (
+              <>
+                <button className="user-identity-button" onClick={() => switchView('profile')} title="进入个人中心">
+                  <span className="header-avatar">
+                    <AvatarContent user={currentUser} />
+                  </span>
+                  <strong>{currentUser.name}</strong>
+                </button>
+                <button className="admin-link" onClick={handleLogout}>
+                  <LogOut size={16} />
+                  退出登录
+                </button>
+                {canAccessAdmin && (
+                  <button className="admin-link" onClick={openAdminEntry}>
+                    <ShieldCheck size={16} />
+                    管理员后台
+                  </button>
+                )}
+              </>
+            ) : null}
           </div>
         </div>
 
         <div className="campus-banner">
           <div>
-            <h1>{viewTitle(view)}</h1>
-            <span>{viewSubtitle(view)}</span>
+            <h1>{viewTitle(isAuthenticated ? view : 'auth')}</h1>
+            <span>{viewSubtitle(isAuthenticated ? view : 'auth')}</span>
           </div>
         </div>
 
-        <nav className="nav-list" aria-label="主导航">
-          <NavButton active={view === 'hall'} icon={<LayoutDashboard />} label="首页" onClick={() => switchView('hall')} />
-          <NavButton active={view === 'posts'} icon={<FileText />} label="组队广场" onClick={() => switchView('posts')} />
-          <NavButton active={view === 'teams'} icon={<Users />} label="队伍空间" onClick={() => switchView('teams')} />
-          <NavButton active={view === 'profile'} icon={<LogIn />} label="个人中心" onClick={() => switchView('profile')} />
-        </nav>
+        {isAuthenticated && (
+          <nav className="nav-list" aria-label="主导航">
+            <NavButton active={view === 'hall'} icon={<LayoutDashboard />} label="首页" onClick={() => switchView('hall')} />
+            <NavButton active={view === 'posts'} icon={<FileText />} label="组队广场" onClick={() => switchView('posts')} />
+            <NavButton active={view === 'teams'} icon={<Users />} label="队伍空间" onClick={() => switchView('teams')} />
+          </nav>
+        )}
       </header>
 
       <main className="main-panel">
@@ -805,12 +1144,15 @@ function App() {
           </button>
         )}
 
-        {!loading && !loadError && view === 'hall' && (
+        {!loading && !loadError && isAuthenticated && view === 'hall' && (
           <HallView
             data={data}
             posts={hallPosts}
+            notifications={currentNotifications}
             hallSort={hallSort}
             setHallSort={setHallSort}
+            markNotificationRead={markNotificationRead}
+            markAllNotificationsRead={markAllNotificationsRead}
             onOpenPost={(post) => {
               setSelectedPostId(post.id)
               setCategoryId('all')
@@ -819,36 +1161,42 @@ function App() {
           />
         )}
 
-        {!loading && !loadError && view === 'posts' && (
+        {!loading && !loadError && isAuthenticated && view === 'posts' && (
           <PostsView
             data={data}
             currentUser={currentUser}
             posts={filteredPosts}
             categoryId={categoryId}
             setCategoryId={setCategoryId}
+            postPageInfo={postPageInfo}
+            setPostPage={setPostPage}
             selectedPost={selectedPost}
             selectedTeam={selectedTeam}
             setSelectedPostId={setSelectedPostId}
             openApplyModal={openApplyModal}
-            openEditPostModal={openEditPostModal}
-            deletePost={deletePost}
+            openUserProfileModal={openUserProfileModal}
           />
         )}
 
-        {!loading && !loadError && view === 'teams' && (
+        {!loading && !loadError && isAuthenticated && view === 'teams' && (
           <TeamsView
             data={data}
             currentUser={currentUser}
             reviewApplication={reviewApplication}
+            deleteMyApplication={deleteMyApplication}
             openTeamDetail={openTeamDetail}
             openCreateTeamModal={openCreateTeamModal}
             openEditTeamModal={openEditTeamModal}
+            openComposeModal={openComposeModal}
+            openEditPostModal={openEditPostModal}
+            openPostDetailModal={openPostDetailModal}
             leaveTeam={leaveTeam}
             deleteTeam={deleteTeam}
+            deletePost={deletePost}
           />
         )}
 
-        {!loading && !loadError && view === 'profile' && (
+        {!loading && !loadError && isAuthenticated && view === 'profile' && (
           <ProfileView
             data={data}
             currentUser={currentUser}
@@ -858,7 +1206,7 @@ function App() {
           />
         )}
 
-        {!loading && !loadError && view === 'auth' && (
+        {!loading && !loadError && (!isAuthenticated || view === 'auth') && (
           <AuthView
             authMode={authMode}
             setAuthMode={setAuthMode}
@@ -871,17 +1219,21 @@ function App() {
           />
         )}
 
-        {!loading && !loadError && view === 'admin' && (
+        {!loading && !loadError && isAuthenticated && canAccessAdmin && view === 'admin' && (
           <AdminView
             data={data}
+            currentUser={currentUser}
             openTeamDetail={openTeamDetail}
             openAnnouncementModal={openAnnouncementModal}
             deleteAnnouncement={deleteAnnouncement}
+            openCategoryModal={openCategoryModal}
+            deleteCategory={deleteCategory}
+            updateUserRole={updateUserRole}
             onExitAdmin={exitAdmin}
           />
         )}
 
-        {!loading && !loadError && composeOpen && (
+        {!loading && !loadError && isAuthenticated && composeOpen && (
           <PostComposeModal
             data={data}
             currentUser={currentUser}
@@ -896,7 +1248,7 @@ function App() {
           />
         )}
 
-        {!loading && !loadError && teamCreateOpen && (
+        {!loading && !loadError && isAuthenticated && teamCreateOpen && (
           <TeamCreateModal
             data={data}
             draftTeam={draftTeam}
@@ -910,7 +1262,7 @@ function App() {
           />
         )}
 
-        {!loading && !loadError && applyOpen && (
+        {!loading && !loadError && isAuthenticated && applyOpen && (
           <ApplyModal
             team={applyTargetTeam}
             currentUser={currentUser}
@@ -930,15 +1282,46 @@ function App() {
           />
         )}
 
-        {!loading && !loadError && detailTeam && (
+        {!loading && !loadError && isAuthenticated && detailTeam && (
           <TeamDetailModal
             data={data}
+            currentUser={currentUser}
             team={detailTeam}
+            openUserProfileModal={openUserProfileModal}
+            openPostDetailModal={openPostDetailModal}
             onClose={() => setDetailTeamId(null)}
           />
         )}
 
-        {!loading && !loadError && announcementOpen && (
+        {!loading && !loadError && isAuthenticated && profileUser && (
+          <UserProfileModal
+            data={data}
+            user={profileUser}
+            team={profileTeam}
+            currentUser={currentUser}
+            kickTeamMember={kickTeamMember}
+            transferTeamLeader={transferTeamLeader}
+            onClose={() => {
+              setProfileUserId(null)
+              setProfileTeamId(null)
+            }}
+          />
+        )}
+
+        {!loading && !loadError && isAuthenticated && detailPost && (
+          <RecruitPostDetailModal
+            data={data}
+            currentUser={currentUser}
+            post={detailPost}
+            openApplyModal={openApplyModal}
+            openEditPostModal={openEditPostModal}
+            deletePost={deletePost}
+            openUserProfileModal={openUserProfileModal}
+            onClose={() => setPostDetailId(null)}
+          />
+        )}
+
+        {!loading && !loadError && isAuthenticated && announcementOpen && (
           <AnnouncementModal
             editing={Boolean(editingAnnouncementId)}
             announcementForm={announcementForm}
@@ -951,22 +1334,19 @@ function App() {
           />
         )}
 
-        {!loading && !loadError && adminPasswordOpen && (
-          <AdminPasswordModal
-            password={adminPassword}
-            setPassword={(value) => {
-              setAdminPassword(value)
-              setAdminPasswordError('')
-            }}
-            error={adminPasswordError}
-            onSubmit={enterAdmin}
+        {!loading && !loadError && isAuthenticated && categoryOpen && (
+          <CategoryModal
+            editing={Boolean(editingCategoryId)}
+            categoryForm={categoryForm}
+            setCategoryForm={setCategoryForm}
+            onSave={saveCategory}
             onClose={() => {
-              setAdminPasswordOpen(false)
-              setAdminPassword('')
-              setAdminPasswordError('')
+              setCategoryOpen(false)
+              setEditingCategoryId(null)
             }}
           />
         )}
+
       </main>
     </div>
   )
@@ -981,7 +1361,8 @@ function NavButton({ active, icon, label, onClick }) {
   )
 }
 
-function HallView({ data, posts, hallSort, setHallSort, onOpenPost }) {
+function HallView({ data, posts, notifications, hallSort, setHallSort, markNotificationRead, markAllNotificationsRead, onOpenPost }) {
+  const unreadCount = notifications.filter((notification) => !notification.read).length
   return (
     <section className="view-grid hall-grid">
       <section className="work-surface forum-board">
@@ -1046,6 +1427,31 @@ function HallView({ data, posts, hallSort, setHallSort, onOpenPost }) {
             </article>
           ))}
         </div>
+        <div className="notification-block">
+          <div className="section-heading compact-heading">
+            <div>
+              <h2>站内通知</h2>
+              <span>{unreadCount > 0 ? `${unreadCount} 条未读` : '暂无未读通知'}</span>
+            </div>
+            <button className="secondary-button compact-toolbar" onClick={markAllNotificationsRead} disabled={notifications.length === 0 || unreadCount === 0}>
+              全部已读
+            </button>
+          </div>
+          <div className="notification-list">
+            {notifications.length === 0 && <div className="empty-state">暂无站内通知</div>}
+            {notifications.slice(0, 8).map((notification) => (
+              <button
+                className={notification.read ? 'notification-item' : 'notification-item unread'}
+                key={notification.id}
+                onClick={() => markNotificationRead(notification.id)}
+              >
+                <strong>{notification.title}</strong>
+                <span>{notification.body}</span>
+                <time>{notification.createdAt}</time>
+              </button>
+            ))}
+          </div>
+        </div>
       </aside>
     </section>
   )
@@ -1057,17 +1463,21 @@ function PostsView({
   posts,
   categoryId,
   setCategoryId,
+  postPageInfo,
+  setPostPage,
   selectedPost,
   selectedTeam,
   setSelectedPostId,
   openApplyModal,
-  openEditPostModal,
-  deletePost
+  openUserProfileModal
 }) {
   const leader = selectedTeam ? userById(data, selectedTeam.leaderId) : null
   const teamMembers = selectedTeam ? data.members.filter((member) => member.teamId === selectedTeam.id) : []
   const hasSelection = Boolean(selectedPost && selectedTeam)
-  const canManageSelectedPost = Boolean(selectedPost && selectedTeam && selectedTeam.leaderId === currentUser.id)
+  const alreadyInSelectedTeam = Boolean(selectedTeam && (
+    selectedTeam.leaderId === currentUser.id ||
+    data.members.some((member) => member.teamId === selectedTeam.id && member.userId === currentUser.id)
+  ))
   return (
     <section className="view-grid post-grid">
       <section className="work-surface list-pane">
@@ -1080,7 +1490,7 @@ function PostsView({
               </option>
             ))}
           </select>
-          <span>{posts.length} 条招募帖</span>
+          <span>共 {postPageInfo.total} 条招募帖</span>
         </div>
         <div className="post-list">
           {posts.length === 0 && <div className="empty-state">没有找到匹配的招募信息</div>}
@@ -1095,6 +1505,19 @@ function PostsView({
               }}
             />
           ))}
+        </div>
+        <div className="pager">
+          <button className="secondary-button compact-toolbar" onClick={() => setPostPage((page) => Math.max(1, page - 1))} disabled={postPageInfo.page <= 1}>
+            上一页
+          </button>
+          <span>{postPageInfo.page} / {postPageInfo.totalPages}</span>
+          <button
+            className="secondary-button compact-toolbar"
+            onClick={() => setPostPage((page) => Math.min(postPageInfo.totalPages, page + 1))}
+            disabled={postPageInfo.page >= postPageInfo.totalPages}
+          >
+            下一页
+          </button>
         </div>
       </section>
 
@@ -1125,7 +1548,12 @@ function PostsView({
               <span className={selectedTeam.status === '招募中' ? 'status-pill live' : 'status-pill'}>{selectedTeam.status}</span>
             </div>
             <div className="team-meta compact-meta">
-              <span>队长：{leader.name}</span>
+              <span>
+                队长：
+                <button className="inline-link" onClick={() => openUserProfileModal(leader.id, selectedTeam.id)}>
+                  {leader.name}
+                </button>
+              </span>
               <span>指导老师：{selectedTeam.teacher}</span>
               <span>人数：{teamMembers.length}/{selectedTeam.maxMembers}</span>
               <span>学校：{selectedTeam.school}</span>
@@ -1139,21 +1567,11 @@ function PostsView({
               <span>{selectedTeam.requirements}</span>
             </div>
             <div className="detail-actions">
-              <button className="action-button compact-action" onClick={() => openApplyModal(selectedTeam.id)}>
-                <ClipboardList size={18} />
-                申请加入该队伍
-              </button>
-              {canManageSelectedPost && (
-                <>
-                  <button className="secondary-button" onClick={() => openEditPostModal(selectedPost)}>
-                    <Pencil size={18} />
-                    编辑招募帖
-                  </button>
-                  <button className="secondary-button danger-button" onClick={() => deletePost(selectedPost)}>
-                    <Trash2 size={18} />
-                    删除招募帖
-                  </button>
-                </>
+              {!alreadyInSelectedTeam && (
+                <button className="action-button compact-action" onClick={() => openApplyModal(selectedTeam.id)}>
+                  <ClipboardList size={18} />
+                  申请加入该队伍
+                </button>
               )}
             </div>
           </>
@@ -1309,6 +1727,16 @@ function TeamCreateModal({ data, draftTeam, setDraftTeam, editing, saveTeam, onC
           </label>
         </div>
         <label>
+          队伍状态
+          <select value={draftTeam.status} onChange={(event) => setDraftTeam({ ...draftTeam, status: event.target.value })}>
+            {TEAM_STATUS_OPTIONS.map((status) => (
+              <option value={status} key={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           队伍简介
           <textarea rows={4} value={draftTeam.description} onChange={(event) => setDraftTeam({ ...draftTeam, description: event.target.value })} />
         </label>
@@ -1364,7 +1792,7 @@ function ApplyModal({ team, currentUser, draftApplication, setDraftApplication, 
   )
 }
 
-function TeamDetailModal({ data, team, onClose }) {
+function TeamDetailModal({ data, currentUser, team, openUserProfileModal, openPostDetailModal, onClose }) {
   const leader = userById(data, team.leaderId)
   const members = data.members.filter((member) => member.teamId === team.id)
   const relatedPosts = data.posts.filter((post) => post.teamId === team.id)
@@ -1382,7 +1810,12 @@ function TeamDetailModal({ data, team, onClose }) {
         </div>
 
         <div className="team-meta team-detail-meta">
-          <span>队长：{leader.name}</span>
+          <span>
+            队长：
+            <button className="inline-link" onClick={() => openUserProfileModal(leader.id, team.id)}>
+              {leader.name}
+            </button>
+          </span>
           <span>学校：{team.school}</span>
           <span>人数：{members.length}/{team.maxMembers}</span>
           <span>创建时间：{team.createdAt}</span>
@@ -1410,7 +1843,9 @@ function TeamDetailModal({ data, team, onClose }) {
                   <AvatarContent user={user} />
                 </div>
                 <span>
-                  <strong>{user.name}</strong>
+                  <button className="team-link" onClick={() => openUserProfileModal(user.id, team.id)}>
+                    {user.name}
+                  </button>
                   <small>{user.school} · {user.major}</small>
                 </span>
                 <em>{member.teamRole}</em>
@@ -1426,10 +1861,10 @@ function TeamDetailModal({ data, team, onClose }) {
         <div className="related-post-list">
           {relatedPosts.length === 0 && <div className="empty-state">暂无关联招募令</div>}
           {relatedPosts.map((post) => (
-            <div className="related-post-row" key={post.id}>
+            <button className="related-post-row" key={post.id} onClick={() => openPostDetailModal(post.id)}>
               <strong>{post.title}</strong>
               <span>{post.createdAt}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -1510,12 +1945,189 @@ function ApplicantProfileModal({ data, user, team, application, onClose }) {
   )
 }
 
-function TeamsView({ data, currentUser, reviewApplication, openTeamDetail, openCreateTeamModal, openEditTeamModal, leaveTeam, deleteTeam }) {
+function UserProfileModal({ data, user, team, currentUser, kickTeamMember, transferTeamLeader, onClose }) {
+  const membership = team ? data.members.find((member) => member.teamId === team.id && member.userId === user.id) : null
+  const canKick = Boolean(team && membership && team.leaderId === currentUser.id && user.id !== team.leaderId)
+  const canTransferLeader = canKick
+
+  return (
+    <ModalShell title={`${user.name}的个人资料`} eyebrow={team ? `${team.name} · ${membership?.teamRole || '成员资料'}` : user.username} icon={<FileText size={20} />} size="wide-modal" onClose={onClose}>
+      <div className="applicant-detail">
+        <div className="applicant-hero">
+          <div className="large-avatar">
+            <AvatarContent user={user} />
+          </div>
+          <div>
+            <p className="eyebrow">{user.username} · {user.grade}</p>
+            <h3>{user.name}</h3>
+            <span>{user.school} · {user.major}</span>
+          </div>
+          {membership && <span className="status-pill live">{membership.teamRole}</span>}
+        </div>
+
+        <div className="profile-summary-grid">
+          <div>
+            <strong>联系方式</strong>
+            <span>{user.contact || '未填写'}</span>
+          </div>
+          <div>
+            <strong>学校专业</strong>
+            <span>{user.school} · {user.major}</span>
+          </div>
+          <div>
+            <strong>年级</strong>
+            <span>{user.grade || '未填写'}</span>
+          </div>
+          <div>
+            <strong>账号</strong>
+            <span>{user.username}</span>
+          </div>
+        </div>
+
+        <div className="requirement-box">
+          <strong>个人简介</strong>
+          <span>{user.bio || '暂无个人简介'}</span>
+        </div>
+        <div className="requirement-box">
+          <strong>技能描述</strong>
+          <span>{user.skills || '暂无技能描述'}</span>
+        </div>
+        <div className="requirement-box">
+          <strong>招募/求队友描述</strong>
+          <span>{user.recruitNote || '暂无描述'}</span>
+        </div>
+
+        <div className="tag-line big-tags">
+          {(user.skillTags || []).map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+          {(user.interests || []).map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+        </div>
+
+        <div className="modal-actions">
+          {canTransferLeader && (
+            <button className="secondary-button" onClick={() => transferTeamLeader(team, user)}>
+              <ShieldCheck size={18} />
+              转让队长
+            </button>
+          )}
+          {canKick && (
+            <button className="secondary-button danger-button" onClick={() => kickTeamMember(team, user)}>
+              <LogOut size={18} />
+              移出队伍
+            </button>
+          )}
+          <button className="secondary-button" onClick={onClose}>
+            关闭
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function RecruitPostDetailModal({ data, currentUser, post, openApplyModal, openEditPostModal, deletePost, openUserProfileModal, onClose }) {
+  const team = teamById(data, post.teamId)
+  const leader = userById(data, team.leaderId)
+  const teamMembers = data.members.filter((member) => member.teamId === team.id)
+  const alreadyInTeam = team.leaderId === currentUser.id || data.members.some((member) => member.teamId === team.id && member.userId === currentUser.id)
+  const canManagePost = team.leaderId === currentUser.id
+
+  return (
+    <ModalShell title={post.title} eyebrow={`${categoryName(data, post.categoryId)} · ${post.createdAt}`} icon={<FileText size={20} />} size="wide-modal" onClose={onClose}>
+      <div className="team-detail">
+        <p className="body-copy">{post.body}</p>
+        <div className="tag-line">
+          {post.tags.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+        </div>
+        <div className="linked-team">
+          <div>
+            <p className="eyebrow">关联队伍</p>
+            <strong>{team.name}</strong>
+            <span>{team.competition}</span>
+          </div>
+          <span className={team.status === '招募中' ? 'status-pill live' : 'status-pill'}>{team.status}</span>
+        </div>
+        <div className="team-meta compact-meta">
+          <span>
+            队长：
+            <button className="inline-link" onClick={() => openUserProfileModal(leader.id, team.id)}>
+              {leader.name}
+            </button>
+          </span>
+          <span>指导老师：{team.teacher}</span>
+          <span>人数：{teamMembers.length}/{team.maxMembers}</span>
+          <span>学校：{team.school}</span>
+        </div>
+        <div className="requirement-box">
+          <strong>招募需求</strong>
+          <span>{team.requirements}</span>
+        </div>
+        <div className="modal-actions">
+          {!alreadyInTeam && (
+            <button
+              className="action-button compact-action"
+              onClick={() => {
+                onClose()
+                openApplyModal(team.id)
+              }}
+            >
+              <ClipboardList size={18} />
+              申请加入该队伍
+            </button>
+          )}
+          {canManagePost && (
+            <>
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  onClose()
+                  openEditPostModal(post)
+                }}
+              >
+                <Pencil size={18} />
+                编辑招募令
+              </button>
+              <button className="secondary-button danger-button" onClick={() => deletePost(post)}>
+                <Trash2 size={18} />
+                删除招募令
+              </button>
+            </>
+          )}
+          <button className="secondary-button" onClick={onClose}>
+            关闭
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function TeamsView({
+  data,
+  currentUser,
+  reviewApplication,
+  deleteMyApplication,
+  openTeamDetail,
+  openCreateTeamModal,
+  openEditTeamModal,
+  openComposeModal,
+  openEditPostModal,
+  openPostDetailModal,
+  leaveTeam,
+  deleteTeam,
+  deletePost
+}) {
   const [inspectingApplicationId, setInspectingApplicationId] = React.useState(null)
   const myMemberships = data.members.filter((member) => member.userId === currentUser.id)
   const myTeams = myMemberships.map((member) => ({ member, team: teamById(data, member.teamId) }))
   const managedTeams = data.teams.filter((team) => team.leaderId === currentUser.id)
   const managedTeamIds = new Set(managedTeams.map((team) => team.id))
+  const myRecruitPosts = data.posts.filter((post) => post.authorId === currentUser.id || managedTeamIds.has(post.teamId))
   const pendingForMyTeams = data.applications.filter((application) => managedTeamIds.has(application.teamId) && application.status === '待审核')
   const myApplications = data.applications.filter((application) => application.userId === currentUser.id)
   const inspectingApplication = data.applications.find((application) => application.id === inspectingApplicationId)
@@ -1612,8 +2224,9 @@ function TeamsView({ data, currentUser, reviewApplication, openTeamDetail, openC
           {myApplications.length === 0 && <div className="empty-state">暂未提交入队申请</div>}
           {myApplications.map((application) => {
             const team = teamById(data, application.teamId)
+            const pending = application.status === '待审核'
             return (
-              <div className="application-row status-row" key={application.id}>
+              <div className="application-row application-manage-row" key={application.id}>
                 <span>
                   <button className="team-link" onClick={() => openTeamDetail(team.id)}>
                     {team.name}
@@ -1627,6 +2240,63 @@ function TeamsView({ data, currentUser, reviewApplication, openTeamDetail, openC
                 <span className={application.status === '待审核' ? 'status-pill' : application.status === '已通过' ? 'status-pill live' : 'status-pill rejected'}>
                   {application.status}
                 </span>
+                <div className="row-actions">
+                  <button
+                    className={pending ? 'icon-button danger' : 'icon-button'}
+                    onClick={() => deleteMyApplication(application)}
+                    title={pending ? '撤销申请' : '删除申请记录'}
+                  >
+                    {pending ? <X size={18} /> : <Trash2 size={18} />}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="work-surface wide">
+        <div className="section-heading">
+          <div>
+            <h2>招募令管理</h2>
+          </div>
+          <button className="toolbar-button compact-toolbar" onClick={openComposeModal}>
+            <MessageSquarePlus size={18} />
+            发布招募令
+          </button>
+        </div>
+        <div className="application-table">
+          {myRecruitPosts.length === 0 && <div className="empty-state">暂无由你管理的招募令</div>}
+          {myRecruitPosts.map((post) => {
+            const team = teamById(data, post.teamId)
+            const canManagePost = team.leaderId === currentUser.id
+            return (
+              <div className="application-row recruit-manage-row" key={post.id}>
+                <span>
+                  <strong>{post.title}</strong>
+                  <small>{categoryName(data, post.categoryId)} · {post.createdAt}</small>
+                </span>
+                <span>
+                  <button className="team-link" onClick={() => openTeamDetail(team.id)}>
+                    {team.name}
+                  </button>
+                  <small>{post.body}</small>
+                </span>
+                <div className="row-actions">
+                  <button className="icon-button primary" onClick={() => openPostDetailModal(post.id)} title="查看招募令">
+                    <FileText size={18} />
+                  </button>
+                  {canManagePost && (
+                    <>
+                      <button className="icon-button" onClick={() => openEditPostModal(post)} title="编辑招募令">
+                        <Pencil size={18} />
+                      </button>
+                      <button className="icon-button danger" onClick={() => deletePost(post)} title="删除招募令">
+                        <Trash2 size={18} />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             )
           })}
@@ -2054,39 +2724,6 @@ function ProfileEditModal({ profileForm, setProfileForm, uploadAvatar, onClose, 
     </ModalShell>
   )
 }
-function AdminPasswordModal({ password, setPassword, error, onSubmit, onClose }) {
-  return (
-    <ModalShell title="管理员入口" eyebrow="权限验证" icon={<ShieldCheck size={20} />} onClose={onClose}>
-      <div className="form-grid">
-        <label>
-          管理员密码
-          <input
-            type="password"
-            value={password}
-            autoFocus
-            onChange={(event) => setPassword(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                onSubmit()
-              }
-            }}
-          />
-        </label>
-        {error ? <p className="form-error">{error}</p> : <p className="muted-line">请输入管理员入口密码后进入后台。</p>}
-        <div className="modal-actions">
-          <button className="secondary-button" onClick={onClose}>
-            取消
-          </button>
-          <button className="action-button compact-action" onClick={onSubmit}>
-            <ShieldCheck size={18} />
-            进入后台
-          </button>
-        </div>
-      </div>
-    </ModalShell>
-  )
-}
-
 function AnnouncementModal({ editing, announcementForm, setAnnouncementForm, onSave, onClose }) {
   return (
     <ModalShell title={editing ? '编辑平台公告' : '发布平台公告'} eyebrow="公告管理" icon={<Bell size={20} />} onClose={onClose}>
@@ -2113,8 +2750,95 @@ function AnnouncementModal({ editing, announcementForm, setAnnouncementForm, onS
   )
 }
 
-function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnouncement, onExitAdmin }) {
+function CategoryModal({ editing, categoryForm, setCategoryForm, onSave, onClose }) {
+  return (
+    <ModalShell title={editing ? '编辑竞赛分类' : '创建竞赛分类'} eyebrow="分类管理" icon={<Gauge size={20} />} onClose={onClose}>
+      <div className="form-grid">
+        <label>
+          分类名称
+          <input value={categoryForm.name} onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value })} />
+        </label>
+        <label>
+          分类说明
+          <textarea rows={4} value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} />
+        </label>
+        <div className="two-fields">
+          <label>
+            标识颜色
+            <input type="color" value={categoryForm.color} onChange={(event) => setCategoryForm({ ...categoryForm, color: event.target.value })} />
+          </label>
+          <label>
+            颜色值
+            <input value={categoryForm.color} onChange={(event) => setCategoryForm({ ...categoryForm, color: event.target.value })} />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button className="secondary-button" onClick={onClose}>
+            取消
+          </button>
+          <button className="action-button compact-action" onClick={onSave}>
+            <Save size={18} />
+            {editing ? '保存分类' : '创建分类'}
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  )
+}
+
+function AdminView({
+  data,
+  currentUser,
+  openTeamDetail,
+  openAnnouncementModal,
+  deleteAnnouncement,
+  openCategoryModal,
+  deleteCategory,
+  updateUserRole,
+  onExitAdmin
+}) {
   const applicationRecords = [...data.applications].sort((left, right) => right.submittedAt.localeCompare(left.submittedAt))
+  const canManageRoles = isSuperAdminRole(currentUser)
+  const [roleQuery, setRoleQuery] = React.useState('')
+  const [roleFilter, setRoleFilter] = React.useState('all')
+  const [rolePageSize, setRolePageSize] = React.useState(8)
+  const [rolePage, setRolePage] = React.useState(1)
+  const roleSearch = roleQuery.trim().toLowerCase()
+  const roleUsers = data.users.filter((user) => {
+    const matchesRole = roleFilter === 'all'
+      || (roleFilter === 'super' && isSuperAdminRole(user))
+      || (roleFilter === 'admin' && user.role === 'ADMIN')
+      || (roleFilter === 'user' && user.role === 'USER')
+    if (!matchesRole) {
+      return false
+    }
+    if (!roleSearch) {
+      return true
+    }
+    return [
+      user.name,
+      user.username,
+      user.school,
+      user.grade,
+      user.major,
+      user.contact,
+      roleLabel(user.role)
+    ].some((value) => String(value || '').toLowerCase().includes(roleSearch))
+  })
+  const roleTotalPages = Math.max(1, Math.ceil(roleUsers.length / rolePageSize))
+  const safeRolePage = Math.min(rolePage, roleTotalPages)
+  const pagedRoleUsers = roleUsers.slice((safeRolePage - 1) * rolePageSize, safeRolePage * rolePageSize)
+
+  React.useEffect(() => {
+    setRolePage(1)
+  }, [roleFilter, rolePageSize, roleQuery])
+
+  React.useEffect(() => {
+    if (rolePage > roleTotalPages) {
+      setRolePage(roleTotalPages)
+    }
+  }, [rolePage, roleTotalPages])
+
   return (
     <section className="view-grid admin-grid">
       <section className="work-surface wide admin-toolbar-panel">
@@ -2132,6 +2856,86 @@ function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnounce
         <Metric label="帖子总数" value={data.stats.postCount} tone="orange" />
         <Metric label="申请记录" value={data.stats.applicationCount} tone="red" />
       </div>
+      {canManageRoles && (
+        <section className="work-surface wide">
+          <div className="section-heading">
+            <div>
+              <h2>账号权限</h2>
+            </div>
+            <ShieldCheck size={20} />
+          </div>
+          <div className="admin-filter-bar">
+            <div className="search-box">
+              <Search size={18} />
+              <input
+                value={roleQuery}
+                onChange={(event) => setRoleQuery(event.target.value)}
+                placeholder="搜索姓名、用户名、学校、专业或联系方式"
+              />
+            </div>
+            <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+              <option value="all">全部角色</option>
+              <option value="super">超级管理员</option>
+              <option value="admin">管理员</option>
+              <option value="user">普通用户</option>
+            </select>
+            <select value={rolePageSize} onChange={(event) => setRolePageSize(Number(event.target.value))}>
+              <option value={5}>每页 5 人</option>
+              <option value={8}>每页 8 人</option>
+              <option value={12}>每页 12 人</option>
+            </select>
+            <span>{roleUsers.length} 个账号</span>
+          </div>
+          <div className="application-table">
+            {pagedRoleUsers.length === 0 && <div className="empty-state">没有找到匹配的账号</div>}
+            {pagedRoleUsers.map((user) => {
+              const superAdmin = isSuperAdminRole(user)
+              const admin = hasAdminRole(user)
+              return (
+                <div className="application-row role-row" key={user.id}>
+                  <span>
+                    <strong>{user.name}</strong>
+                    <small>{user.username} · {user.school || '未填写学校'}</small>
+                  </span>
+                  <span>
+                    <strong>{roleLabel(user.role)}</strong>
+                    <small>{user.enabled ? '账号正常' : '账号已禁用'}</small>
+                  </span>
+                  <span className={superAdmin ? 'status-pill live' : admin ? 'status-pill' : 'status-pill rejected'}>
+                    {roleLabel(user.role)}
+                  </span>
+                  <div className="row-actions">
+                    {superAdmin ? (
+                      <span className="muted-line">数据库维护</span>
+                    ) : admin ? (
+                      <button className="secondary-button compact-toolbar" onClick={() => updateUserRole(user, 'USER')}>
+                        取消管理员
+                      </button>
+                    ) : (
+                      <button className="toolbar-button compact-toolbar" onClick={() => updateUserRole(user, 'ADMIN')}>
+                        设为管理员
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <div className="pager">
+            <button className="secondary-button compact-toolbar" onClick={() => setRolePage((page) => Math.max(1, page - 1))} disabled={safeRolePage <= 1}>
+              上一页
+            </button>
+            <span>{safeRolePage} / {roleTotalPages}</span>
+            <button
+              className="secondary-button compact-toolbar"
+              onClick={() => setRolePage((page) => Math.min(roleTotalPages, page + 1))}
+              disabled={safeRolePage >= roleTotalPages}
+            >
+              下一页
+            </button>
+          </div>
+        </section>
+      )}
       <section className="work-surface wide">
         <div className="section-heading">
           <div>
@@ -2192,6 +2996,42 @@ function AdminView({ data, openTeamDetail, openAnnouncementModal, deleteAnnounce
               </div>
             </div>
           ))}
+        </div>
+      </section>
+      <section className="work-surface">
+        <div className="section-heading">
+          <div>
+            <h2>竞赛分类</h2>
+          </div>
+          <button className="toolbar-button compact-toolbar" onClick={() => openCategoryModal()}>
+            <Gauge size={18} />
+            创建分类
+          </button>
+        </div>
+        <div className="mini-stack">
+          {data.categories.length === 0 && <div className="empty-state">暂无竞赛分类，可点击右上角创建</div>}
+          {data.categories.map((category) => {
+            const teamCount = data.teams.filter((team) => team.categoryId === category.id).length
+            const postCount = data.posts.filter((post) => post.categoryId === category.id).length
+            return (
+              <div className="notice-item category-item" key={category.id}>
+                <span className="category-swatch" style={{ background: category.color || '#64748b' }} />
+                <div className="notice-content">
+                  <strong>{category.name}</strong>
+                  <span>{category.description}</span>
+                  <small>队伍 {teamCount} 支 · 招募令 {postCount} 条</small>
+                </div>
+                <div className="row-actions">
+                  <button className="icon-button" onClick={() => openCategoryModal(category)} title="编辑分类">
+                    <Pencil size={18} />
+                  </button>
+                  <button className="icon-button danger" onClick={() => deleteCategory(category)} title="删除分类">
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
         </div>
       </section>
       <section className="work-surface">
@@ -2274,8 +3114,33 @@ function viewSubtitle(view) {
     teams: '查看已加入队伍、审核队员申请并追踪自己的入队申请',
     profile: '维护个人资料、技能标签与参赛意向',
     auth: '登录或创建学生账号',
-    admin: '管理平台公告、查看申请流转与分类统计'
+    admin: '管理平台公告、竞赛分类、申请流转、账号权限与分类统计'
   }[view]
+}
+
+async function responseMessage(response, fallback) {
+  try {
+    const payload = await response.json()
+    return payload.message || fallback
+  } catch {
+    return fallback
+  }
+}
+
+function hasAdminRole(user) {
+  return user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN'
+}
+
+function isSuperAdminRole(user) {
+  return user?.role === 'SUPER_ADMIN'
+}
+
+function roleLabel(role) {
+  return {
+    SUPER_ADMIN: '超级管理员',
+    ADMIN: '管理员',
+    USER: '普通用户'
+  }[role] || '普通用户'
 }
 
 function userById(data, id) {
@@ -2382,6 +3247,32 @@ function uniqueTags(tags) {
     seen.add(key)
     return true
   })
+}
+
+function readStoredUserId() {
+  try {
+    const rawValue = window.localStorage.getItem(AUTH_USER_ID_KEY)
+    const parsedValue = Number(rawValue)
+    return Number.isFinite(parsedValue) && parsedValue > 0 ? parsedValue : null
+  } catch {
+    return null
+  }
+}
+
+function storeUserId(userId) {
+  try {
+    window.localStorage.setItem(AUTH_USER_ID_KEY, String(userId))
+  } catch {
+    // A private browsing or restricted storage mode should not block login.
+  }
+}
+
+function clearStoredUserId() {
+  try {
+    window.localStorage.removeItem(AUTH_USER_ID_KEY)
+  } catch {
+    // Ignore storage cleanup failures; React state still logs the user out.
+  }
 }
 
 createRoot(document.getElementById('root')).render(<App />)
