@@ -1777,6 +1777,24 @@ select:disabled {
   }
 }
 
+#dify-chatbot-bubble-button {
+  background-color: #8b1e2d !important;
+  box-shadow: 0 14px 30px rgba(31, 41, 55, 0.22) !important;
+}
+
+#dify-chatbot-bubble-window {
+  width: min(24rem, calc(100vw - 28px)) !important;
+  height: min(40rem, calc(100vh - 88px)) !important;
+  border-radius: 8px !important;
+}
+
+@media (max-width: 640px) {
+  #dify-chatbot-bubble-window {
+    width: calc(100vw - 20px) !important;
+    height: min(36rem, calc(100vh - 84px)) !important;
+  }
+}
+
 @keyframes modal-backdrop-out {
   from {
     opacity: 1;

@@ -27,6 +27,9 @@ import { apiFetch, jsonHeaders } from './api'
 import './styles.css'
 
 const AUTH_USER_ID_KEY = 'competition-teamup.currentUserId'
+const DIFY_CHATBOT_TOKEN = import.meta.env.VITE_DIFY_CHATBOT_TOKEN || '7yhBlecnAJHKmtvf'
+const DIFY_CHATBOT_BASE_URL = stripTrailingSlash(import.meta.env.VITE_DIFY_CHATBOT_BASE_URL || 'http://localhost:8088')
+const DIFY_CHATBOT_ENABLED = (import.meta.env.VITE_DIFY_CHATBOT_ENABLED || 'true') !== 'false'
 const ModalCloseContext = React.createContext(null)
 const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
 const TEAM_STATUS_OPTIONS = ['招募中', '暂停招募', '已满员']
@@ -1494,8 +1497,49 @@ function App() {
         )}
 
       </main>
+      <DifyChatbot currentUser={currentUser} isAuthenticated={isAuthenticated} />
     </div>
   )
+}
+
+function DifyChatbot({ currentUser, isAuthenticated }) {
+  React.useEffect(() => {
+    if (!DIFY_CHATBOT_ENABLED || !DIFY_CHATBOT_TOKEN || !DIFY_CHATBOT_BASE_URL) {
+      return undefined
+    }
+
+    removeDifyChatbotElements()
+
+    window.difyChatbotConfig = {
+      token: DIFY_CHATBOT_TOKEN,
+      baseUrl: DIFY_CHATBOT_BASE_URL,
+      dynamicScript: true,
+      inputs: {},
+      systemVariables: isAuthenticated ? { user_id: String(currentUser.id) } : {},
+      userVariables: isAuthenticated
+        ? cleanObject({
+            name: currentUser.name || currentUser.username,
+            avatar_url: publicAvatarUrl(currentUser.avatar)
+          })
+        : {}
+    }
+
+    const script = document.createElement('script')
+    script.id = DIFY_CHATBOT_TOKEN
+    script.src = `${DIFY_CHATBOT_BASE_URL}/embed.min.js`
+    script.defer = true
+    document.body.appendChild(script)
+
+    return () => {
+      script.remove()
+      removeDifyChatbotElements()
+      if (window.difyChatbotConfig?.token === DIFY_CHATBOT_TOKEN) {
+        delete window.difyChatbotConfig
+      }
+    }
+  }, [currentUser.avatar, currentUser.id, currentUser.name, currentUser.username, isAuthenticated])
+
+  return null
 }
 
 function NavButton({ active, icon, label, onClick }) {
@@ -3799,6 +3843,34 @@ function clearStoredUserId() {
   } catch {
     // Ignore storage cleanup failures; React state still logs the user out.
   }
+}
+
+function stripTrailingSlash(value) {
+  return String(value || '').replace(/\/+$/, '')
+}
+
+function cleanObject(value) {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => Boolean(item)))
+}
+
+function publicAvatarUrl(value) {
+  if (!value) {
+    return ''
+  }
+  if (/^(https?:|data:)/i.test(value)) {
+    return value
+  }
+  if (value.startsWith('/')) {
+    return `${window.location.origin}${value}`
+  }
+  return ''
+}
+
+function removeDifyChatbotElements() {
+  document.getElementById(DIFY_CHATBOT_TOKEN)?.remove()
+  ;['#dify-chatbot-bubble-button', '#dify-chatbot-bubble-window'].forEach((selector) => {
+    document.querySelectorAll(selector).forEach((element) => element.remove())
+  })
 }
 
 createRoot(document.getElementById('root')).render(<App />)

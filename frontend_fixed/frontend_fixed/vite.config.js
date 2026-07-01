@@ -7,7 +7,10 @@ export default defineConfig({
     host: '0.0.0.0',
     allowedHosts: [
       '.ngrok-free.app',
-      '.ngrok-free.dev'
+      '.ngrok-free.dev',
+      '.ngrok.app',
+      '.ngrok.dev',
+      '.ngrok.io'
     ],
     proxy: {
       '/api': 'http://127.0.0.1:8081',
