@@ -27,9 +27,12 @@ import { apiFetch, jsonHeaders } from './api'
 import './styles.css'
 
 const AUTH_USER_ID_KEY = 'competition-teamup.currentUserId'
-const DIFY_CHATBOT_TOKEN = import.meta.env.VITE_DIFY_CHATBOT_TOKEN || '7yhBlecnAJHKmtvf'
+const DIFY_CHATBOT_TOKEN = import.meta.env.VITE_DIFY_CHATBOT_TOKEN || '9xcL0IaVbYEieDZi'
 const DIFY_CHATBOT_BASE_URL = stripTrailingSlash(import.meta.env.VITE_DIFY_CHATBOT_BASE_URL || 'http://localhost:8088')
 const DIFY_CHATBOT_ENABLED = (import.meta.env.VITE_DIFY_CHATBOT_ENABLED || 'true') !== 'false'
+const DIFY_CHATBOT_BUTTON_ID = 'dify-chatbot-bubble-button'
+const DIFY_CHATBOT_FRAME_ID = 'dify-chatbot-bubble-window'
+const DIFY_CHATBOT_RESIZE_HANDLE_ID = 'dify-chatbot-resize-handle'
 const ModalCloseContext = React.createContext(null)
 const GRADE_OPTIONS = ['2021级', '2022级', '2023级', '2024级', '2025级', '2026级', '研究生', '教师']
 const TEAM_STATUS_OPTIONS = ['招募中', '暂停招募', '已满员']
@@ -1538,6 +1541,35 @@ function DifyChatbot({ currentUser, isAuthenticated }) {
       }
     }
   }, [currentUser.avatar, currentUser.id, currentUser.name, currentUser.username, isAuthenticated])
+
+  React.useEffect(() => {
+    if (!DIFY_CHATBOT_ENABLED) {
+      return undefined
+    }
+
+    let activeFrame = null
+    let cleanupResizeHandle = null
+
+    function connectResizeHandle() {
+      const frame = document.getElementById(DIFY_CHATBOT_FRAME_ID)
+      if (frame === activeFrame) {
+        return
+      }
+
+      cleanupResizeHandle?.()
+      activeFrame = frame
+      cleanupResizeHandle = frame ? attachDifyChatbotResizeHandle(frame) : null
+    }
+
+    const observer = new MutationObserver(connectResizeHandle)
+    observer.observe(document.body, { childList: true, subtree: true })
+    connectResizeHandle()
+
+    return () => {
+      observer.disconnect()
+      cleanupResizeHandle?.()
+    }
+  }, [])
 
   return null
 }
@@ -3866,9 +3898,117 @@ function publicAvatarUrl(value) {
   return ''
 }
 
+function attachDifyChatbotResizeHandle(frame) {
+  const handle = document.createElement('button')
+  handle.id = DIFY_CHATBOT_RESIZE_HANDLE_ID
+  handle.type = 'button'
+  handle.title = '拖动调整聊天窗口大小'
+  handle.setAttribute('aria-label', '拖动调整聊天窗口大小')
+  document.body.appendChild(handle)
+
+  let resizeFrame = null
+
+  function isFrameVisible() {
+    if (!document.body.contains(frame)) {
+      return false
+    }
+    const style = window.getComputedStyle(frame)
+    const rect = frame.getBoundingClientRect()
+    return style.display !== 'none' && rect.width > 0 && rect.height > 0
+  }
+
+  function syncHandlePosition() {
+    if (!document.body.contains(frame)) {
+      cleanup()
+      return
+    }
+
+    if (!isFrameVisible()) {
+      handle.hidden = true
+      return
+    }
+
+    const rect = frame.getBoundingClientRect()
+    handle.hidden = false
+    handle.style.left = `${rect.left}px`
+    handle.style.top = `${rect.top}px`
+  }
+
+  function scheduleSync() {
+    window.cancelAnimationFrame(resizeFrame)
+    resizeFrame = window.requestAnimationFrame(syncHandlePosition)
+  }
+
+  function handlePointerDown(event) {
+    if (!isFrameVisible()) {
+      return
+    }
+
+    event.preventDefault()
+    handle.setPointerCapture?.(event.pointerId)
+
+    const rect = frame.getBoundingClientRect()
+    const startX = event.clientX
+    const startY = event.clientY
+    const startWidth = rect.width
+    const startHeight = rect.height
+    const minWidth = window.innerWidth <= 640 ? 288 : 320
+    const minHeight = window.innerWidth <= 640 ? 352 : 384
+    const maxWidth = Math.max(minWidth, window.innerWidth - 32)
+    const maxHeight = Math.max(minHeight, window.innerHeight - 96)
+
+    function handlePointerMove(moveEvent) {
+      const nextWidth = clampNumber(startWidth + startX - moveEvent.clientX, minWidth, maxWidth)
+      const nextHeight = clampNumber(startHeight + startY - moveEvent.clientY, minHeight, maxHeight)
+      frame.style.setProperty('width', `${nextWidth}px`, 'important')
+      frame.style.setProperty('height', `${nextHeight}px`, 'important')
+      scheduleSync()
+    }
+
+    function handlePointerUp() {
+      document.removeEventListener('pointermove', handlePointerMove)
+      document.removeEventListener('pointerup', handlePointerUp)
+      handle.releasePointerCapture?.(event.pointerId)
+      scheduleSync()
+    }
+
+    document.addEventListener('pointermove', handlePointerMove)
+    document.addEventListener('pointerup', handlePointerUp)
+  }
+
+  const frameObserver = new MutationObserver(scheduleSync)
+  frameObserver.observe(frame, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] })
+  const resizeObserver = new ResizeObserver(scheduleSync)
+  resizeObserver.observe(frame)
+  window.addEventListener('resize', scheduleSync)
+  window.addEventListener('scroll', scheduleSync, true)
+  handle.addEventListener('pointerdown', handlePointerDown)
+  scheduleSync()
+
+  function cleanup() {
+    window.cancelAnimationFrame(resizeFrame)
+    frameObserver.disconnect()
+    resizeObserver.disconnect()
+    window.removeEventListener('resize', scheduleSync)
+    window.removeEventListener('scroll', scheduleSync, true)
+    handle.removeEventListener('pointerdown', handlePointerDown)
+    handle.remove()
+  }
+
+  return cleanup
+}
+
+function clampNumber(value, min, max) {
+  return Math.min(Math.max(value, min), max)
+}
+
 function removeDifyChatbotElements() {
   document.getElementById(DIFY_CHATBOT_TOKEN)?.remove()
-  ;['#dify-chatbot-bubble-button', '#dify-chatbot-bubble-window'].forEach((selector) => {
+  ;[
+    `#${DIFY_CHATBOT_BUTTON_ID}`,
+    `#${DIFY_CHATBOT_FRAME_ID}`,
+    `#${DIFY_CHATBOT_RESIZE_HANDLE_ID}`
+  ].forEach((selector) => {
     document.querySelectorAll(selector).forEach((element) => element.remove())
   })
 }

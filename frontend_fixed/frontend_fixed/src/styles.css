@@ -1778,20 +1778,70 @@ select:disabled {
 }
 
 #dify-chatbot-bubble-button {
+  position: fixed !important;
+  right: 1rem !important;
+  bottom: 1rem !important;
+  top: auto !important;
+  left: auto !important;
   background-color: #8b1e2d !important;
   box-shadow: 0 14px 30px rgba(31, 41, 55, 0.22) !important;
 }
 
 #dify-chatbot-bubble-window {
-  width: min(24rem, calc(100vw - 28px)) !important;
-  height: min(40rem, calc(100vh - 88px)) !important;
+  position: fixed !important;
+  right: 1rem !important;
+  bottom: 5rem !important;
+  top: auto !important;
+  left: auto !important;
+  width: min(24rem, calc(100vw - 28px));
+  height: min(40rem, calc(100vh - 88px));
+  min-width: 20rem;
+  min-height: 24rem;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 6rem);
   border-radius: 8px !important;
 }
 
+#dify-chatbot-resize-handle {
+  position: fixed;
+  z-index: 2147483647;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px 0 8px 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+#dify-chatbot-resize-handle:hover,
+#dify-chatbot-resize-handle:focus-visible,
+#dify-chatbot-resize-handle:active {
+  opacity: 0;
+  background-color: transparent;
+}
+
+#dify-chatbot-resize-handle[hidden] {
+  display: none;
+}
+
 @media (max-width: 640px) {
+  #dify-chatbot-bubble-button {
+    right: 1rem !important;
+    bottom: 1rem !important;
+  }
+
   #dify-chatbot-bubble-window {
-    width: calc(100vw - 20px) !important;
-    height: min(36rem, calc(100vh - 84px)) !important;
+    right: 10px !important;
+    bottom: 82px !important;
+    width: calc(100vw - 20px);
+    height: min(36rem, calc(100vh - 84px));
+    min-width: 18rem;
+    min-height: 22rem;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 92px);
   }
 }
 
