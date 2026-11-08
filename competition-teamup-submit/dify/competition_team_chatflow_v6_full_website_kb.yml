@@ -1,0 +1,1432 @@
+app:
+  description: 完整融合版高校竞赛组队智能助手。保留 PDF 竞赛通知提取、知识库检索、学生画像分析、队友匹配和备赛计划生成，并新增网站上下文 JSON 读取能力，可根据网站真实队伍、招募令和申请状态推荐可报名队伍。
+  icon: 🎓
+  icon_background: '#E8F1FF'
+  icon_type: emoji
+  mode: advanced-chat
+  name: 高校竞赛组队小助手-v6完整网站版
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/deepseek:0.0.18@ef52c8128cefe169e4ea882a8c7d92e6cf0bd4f7da75be644ab6b09a3dcfa4f4
+    version: null
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .PDF
+      - .DOC
+      - .DOCX
+      - .TXT
+      - .MD
+      allowed_file_types:
+      - document
+      allowed_file_upload_methods:
+      - local_file
+      enabled: true
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 20
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+      number_limits: 3
+    opening_statement: '你好，我可以帮你做两类事：
+
+
+      1. 根据你的专业、技能、时间和队友情况，分析适合参加什么竞赛、还缺什么队友、怎么备赛。
+
+      2. 结合网站里的真实招募令，推荐你当前可以申请的队伍。
+
+
+      你也可以上传或粘贴竞赛通知，我会提取报名时间、队伍人数、材料要求和评审重点。'
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 我适合报名什么队伍？
+    - 根据我的能力，帮我推荐竞赛方向和队友配置。
+    - 我们已有3人，一个会后端，一个会前端，一个负责文档，想参加创新创业类竞赛。
+    - 这份竞赛通知里的规则代表什么？
+    - 数学建模队伍一般需要哪些角色？
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: document-extractor
+        targetType: llm
+      id: doc_extract-source-student_extract_llm-target
+      source: doc_extract
+      sourceHandle: source
+      target: student_extract_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: student_extract_llm-source-notice_extract_llm-target
+      source: student_extract_llm
+      sourceHandle: source
+      target: notice_extract_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: llm
+      id: knowledge_retrieval-source-info_check_llm-target
+      source: knowledge_retrieval
+      sourceHandle: source
+      target: info_check_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: if-else
+      id: info_check_llm-source-readiness_branch-target
+      source: info_check_llm
+      sourceHandle: source
+      target: readiness_branch
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: llm
+      id: readiness_branch-need_more-followup_clean_llm-target
+      source: readiness_branch
+      sourceHandle: need_more
+      target: followup_clean_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: followup_clean_llm-source-followup_answer-target
+      source: followup_clean_llm
+      sourceHandle: source
+      target: followup_answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: llm
+      id: readiness_branch-false-fit_analysis_llm-target
+      source: readiness_branch
+      sourceHandle: 'false'
+      target: fit_analysis_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: team_match_llm-source-timeline_llm-target
+      source: team_match_llm
+      sourceHandle: source
+      target: timeline_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: timeline_llm-source-final_synthesis_llm-target
+      source: timeline_llm
+      sourceHandle: source
+      target: final_synthesis_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: final_synthesis_llm-source-final_answer-target
+      source: final_synthesis_llm
+      sourceHandle: source
+      target: final_answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: llm
+      id: start-source-website_context_llm-target
+      source: start
+      sourceHandle: source
+      target: website_context_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: document-extractor
+      id: website_context_llm-source-doc_extract-target
+      source: website_context_llm
+      sourceHandle: source
+      target: doc_extract
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: notice_extract_llm-source-kb_query_llm-target
+      source: notice_extract_llm
+      sourceHandle: source
+      target: kb_query_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: knowledge-retrieval
+      id: kb_query_llm-source-knowledge_retrieval-target
+      source: kb_query_llm
+      sourceHandle: source
+      target: knowledge_retrieval
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: fit_analysis_llm-source-recruitment_recommend_llm-target
+      source: fit_analysis_llm
+      sourceHandle: source
+      target: recruitment_recommend_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: llm
+      id: recruitment_recommend_llm-source-team_match_llm-target
+      source: recruitment_recommend_llm
+      sourceHandle: source
+      target: team_match_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: 接收用户问题、可选上传文件，以及网站后端传入的用户资料、队伍、招募令、申请状态 JSON。
+        selected: false
+        title: 开始
+        type: start
+        variables:
+        - default: ''
+          hint: 由网站后端传入的上下文 JSON。建议包含 user、memberships、applications、recommendedRecruitments、openRecruitments、profileTips。
+          label: 网站上下文JSON
+          max_length: null
+          options: []
+          placeholder: '{"user":{},"memberships":[],"applications":[],"recommendedRecruitments":[],"openRecruitments":[],"profileTips":[]}'
+          required: false
+          type: paragraph
+          variable: website_context_json
+      height: 147
+      id: start
+      position:
+        x: 80
+        y: 320
+      positionAbsolute:
+        x: 80
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        desc: 提取用户上传的竞赛通知 PDF、Word、TXT 或 Markdown 文档内容。未上传文件时，后续节点仍可根据用户文本输入工作。
+        is_array_file: true
+        selected: false
+        title: 文档提取
+        type: document-extractor
+        variable_selector:
+        - sys
+        - files
+      height: 180
+      id: doc_extract
+      position:
+        x: 660
+        y: 320
+      positionAbsolute:
+        x: 660
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 结合网站用户画像和本轮输入，抽取学生背景、技能、时间、队伍状态。网站明确资料优先。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: 04aaddf8-e669-4c40-8af6-331b23ec82c6
+          role: system
+          text: "你是高校竞赛组队系统的信息抽取节点。请结合“网站上下文解析”和“本轮用户输入”抽取学生画像。\n\n优先级：网站上下文中明确的 user/profile 信息 > 用户本轮输入 > 未提供。\n不要引用更早历史对话，不要编造学校、年份、赛事名、技能、队友信息。\n\
+            \n请输出紧凑 JSON，不要 Markdown，不要解释。未提供的信息填 \"未提供\"。\n人数理解规则：\n- “目前有2名队友/已有2名队友”表示用户之外还有 2 人，团队合计 3 人。\n- “我们已有3人/队伍已有3人”表示团队合计\
+            \ 3 人。\n- 如果表达不清，写“需确认是否包含本人”，不要自行确定。\n- 如果用户只说有队友但没有说队友技能，known_teammate_skills 必须写 [\"未提供\"]，不能补成前端、文档、算法等角色。\n\
+            \nJSON 字段：\n{\n  \"major\": \"专业\",\n  \"grade\": \"年级\",\n  \"skills\": [\"技能\"],\n  \"project_experience\":\
+            \ \"项目或竞赛经历\",\n  \"preferred_competition_direction\": \"竞赛方向偏好\",\n  \"weekly_time\": \"每周可投入时间\",\n  \"available_weeks\"\
+            : \"可持续周数或截止时间信息\",\n  \"team_status\": \"已有成员数量和关系\",\n  \"known_teammate_skills\": [\"已知队友技能\"],\n  \"mentor_status\"\
+            : \"指导老师情况\",\n  \"constraints\": [\"考试/实习/时间等限制\"],\n  \"website_profile_source\": \"是否来自网站资料\",\n  \"raw_user_goal\"\
+            : \"用户目标\"\n}"
+        - id: 32f35c2e-d48d-4cd2-9cf8-906e9680cd7f
+          role: user
+          text: '网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            用户输入：
+
+            {{#sys.query#}}'
+        selected: false
+        title: 学生信息提取
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: student_extract_llm
+      position:
+        x: 960
+        y: 320
+      positionAbsolute:
+        x: 960
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 提取竞赛通知中的报名时间、团队规模、材料要求和评审重点。
+        memory:
+          query_prompt_template: '{{#sys.query#}}
+
+            {{#sys.files#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: b6ccd56a-32dd-48ca-ae68-181a04fb42e8
+          role: system
+          text: "你是竞赛通知提取节点。只提取用户本轮输入、文档提取内容或本轮上传文件信息中明确出现的规则。\n\n输出紧凑 JSON，不要 Markdown，不要解释。\n未明确出现的信息填 \"未提供，需二次确认\"。\n\
+            禁止用“通常/一般/大多/可能同步”等方式推测提交时间、指导老师要求、视频格式、代码要求。\n\nJSON 字段：\n{\n  \"competition_name\": \"竞赛名称\",\n  \"registration_deadline\"\
+            : \"报名时间/截止时间\",\n  \"submission_deadline\": \"作品提交时间\",\n  \"team_size\": \"团队人数要求\",\n  \"participant_requirements\"\
+            : \"参赛对象/资格要求\",\n  \"materials_required\": [\"提交材料\"],\n  \"evaluation_criteria\": [\"评审重点\"],\n  \"confirmed_rules\"\
+            : [\"已明确规则\"],\n  \"rules_to_confirm\": [\"需二次确认规则\"]\n}\n\n如果网站上下文中只出现招募令或队伍描述，不要把它当作官方竞赛通知；只能把明确赛事名称、队伍人数、材料要求等写入\
+            \ confirmed_rules，并标注需以官方通知二次确认。"
+        - id: e706878a-1cf2-499e-a78c-3531e948528b
+          role: user
+          text: '用户输入：
+
+            {{#sys.query#}}
+
+
+            网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            文档提取内容：
+
+            {{#doc_extract.text#}}
+
+
+            上传文件信息：
+
+            {{#sys.files#}}'
+        selected: false
+        title: 竞赛通知提取
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: notice_extract_llm
+      position:
+        x: 1260
+        y: 320
+      positionAbsolute:
+        x: 1260
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        dataset_ids:
+        - TRtvdPT0xJPZ6CpDYcMzQMIcgisiLubKTWJOypJOZ/DzbK/TkEE2V+D7yVQFqsh8
+        desc: 检索竞赛规则、队伍角色、备赛计划和项目案例知识库。检索问题由“知识库查询生成”节点综合网站画像、用户问题和竞赛通知生成。导入后请确认绑定“高校竞赛组队知识库”。
+        metadata_filtering_mode: disabled
+        multiple_retrieval_config:
+          reranking_enable: false
+          reranking_mode: reranking_model
+          reranking_model:
+            model: gte-rerank-v2
+            provider: langgenius/openai_api_compatible/openai_api_compatible
+          score_threshold: null
+          top_k: 4
+        query_attachment_selector: []
+        query_variable_selector:
+        - kb_query_llm
+        - text
+        retrieval_mode: multiple
+        selected: false
+        title: 知识库检索
+        type: knowledge-retrieval
+      height: 149
+      id: knowledge_retrieval
+      position:
+        x: 1860
+        y: 320
+      positionAbsolute:
+        x: 1860
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 判断信息是否足够；不足则生成追问，足够则进入后续分析。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: 7901b20b-bcdd-4938-b475-9fb1f83433e3
+          role: system
+          text: '你是信息完整度判断节点。根据网站上下文、学生信息 JSON、竞赛通知 JSON 和知识库参考，判断是否可以生成定制化答复。
+
+
+            输出第一行必须且只能是一个 Markdown 注释：
+
+            <!-- STATUS: NEED_MORE_INFO -->
+
+            或
+
+            <!-- STATUS: READY -->
+
+
+            判断规则：
+
+            - 如果用户询问“推荐队伍/我适合报名什么队伍/有什么队伍可以申请”，且网站上下文中有 recommended_can_apply、open_can_apply、blocked_recruitments、memberships、applications
+            或 profile_tips 任一有效信息，输出 READY。
+
+            - 如果用户询问具体队伍/招募令，且网站上下文能读取，输出 READY。
+
+
+            - 如果用户询问通用竞赛知识，例如“挑战杯需要什么材料”“创新创业类比赛怎么分工”“数学建模队伍需要哪些角色”“往年类似项目有哪些方向”“这份通知规则代表什么”，输出 READY，不要因为缺少个人技能而追问。
+
+            - 如果用户只问“我的资料还缺什么”，且网站上下文中有 profile_tips，输出 READY。
+
+            - 如果只有“我想参加比赛，帮我组队”这类泛化表达，且网站资料也缺少专业、技能、竞赛方向、时间或队伍状态，输出 NEED_MORE_INFO。
+
+            - 至少需要知道：专业或技能之一、竞赛方向或目标之一、时间投入或队伍现状之一，才可 READY。
+
+            - 如果用户提供了竞赛通知或上传 PDF，即使队友技能不完整，也可 READY，但要在后续提示补充缺失信息。
+
+            - 知识库只用于补充通用规则、角色模板、材料解释、备赛策略和项目案例；不得把知识库里的示例规则当作用户目标赛事的官方规则。
+
+            - 网站数据库里的 memberships、applications、recommendedRecruitments、openRecruitments 是队伍推荐事实来源；不要编造网站里不存在的队伍。
+
+
+            如果 NEED_MORE_INFO，继续输出面向用户的追问，最多 4 个问题，并给一个简短暂定组队思路。不要让用户看到裸露的 STATUS 文本。
+
+            如果 READY，输出已获得信息摘要和仍需补充的信息摘要，供后续节点使用。不要让用户看到裸露的 STATUS 文本。
+
+            追问时不要列举具体赛事名称作为例子；只使用“创新创业类、编程开发类、数学建模类、设计类、科研类”等类别。'
+        - id: 92b24c78-71c1-437e-a6eb-82488db903ca
+          role: user
+          text: '网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            学生信息：
+
+            {{#student_extract_llm.text#}}
+
+
+            竞赛通知：
+
+            {{#notice_extract_llm.text#}}
+
+
+            知识库参考：
+
+            {{#knowledge_retrieval.result#}}
+
+
+            原始输入：
+
+            {{#sys.query#}}'
+        selected: false
+        title: 信息完整度判断
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: info_check_llm
+      position:
+        x: 2160
+        y: 320
+      positionAbsolute:
+        x: 2160
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        cases:
+        - case_id: need_more
+          conditions:
+          - comparison_operator: contains
+            id: need-more-condition
+            value: 'STATUS: NEED_MORE_INFO'
+            varType: string
+            variable_selector:
+            - info_check_llm
+            - text
+          id: need_more
+          logical_operator: and
+        desc: 如果信息不足则直接追问；信息足够则进入正式方案生成。
+        selected: false
+        title: 是否需要追问
+        type: if-else
+      height: 191
+      id: readiness_branch
+      position:
+        x: 2460
+        y: 320
+      positionAbsolute:
+        x: 2460
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 清理内部状态标记，生成用户可见的追问回复。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: d9d3bccd-6e91-46cc-a867-11852c6daf39
+          role: system
+          text: '你是追问回复清洗节点。请把信息完整度判断节点的内容整理成用户可见回复。
+
+
+            要求：
+
+            - 删除所有 STATUS、HTML/Markdown 注释、内部判断标签。
+
+            - 不输出 JSON。
+
+            - 像一个靠谱的学长/助教，语气自然、简洁，不要像报告。
+
+            - 先用一句话说明“现在信息还不够，我需要先问几件事”。
+
+            - 最多追问 4 个问题，按重要性排序。
+
+            - 给一个很短的暂定组队思路，最多 3 条。
+
+            - 不列举具体赛事名称作为例子；只用竞赛类别表达。
+
+            - 不编造年份、报名时间、官网链接或规则。'
+        - id: 5516e588-fdd8-4c82-bcd7-23268fc4e83c
+          role: user
+          text: '原始用户输入：
+
+            {{#sys.query#}}
+
+
+            信息完整度节点输出：
+
+            {{#info_check_llm.text#}}'
+        selected: false
+        title: 追问回复清洗
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: followup_clean_llm
+      position:
+        x: 2160
+        y: 120
+      positionAbsolute:
+        x: 2160
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#followup_clean_llm.text#}}'
+        desc: 信息不足时输出追问和暂定组队思路。
+        selected: false
+        title: 追问回复
+        type: answer
+        variables: []
+      height: 130
+      id: followup_answer
+      position:
+        x: 2460
+        y: 120
+      positionAbsolute:
+        x: 2460
+        y: 120
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 基于学生画像和竞赛通知生成竞赛方向适配分析。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: afdb2dc9-6716-4ac4-8e37-a447fe7b20ef
+          role: system
+          text: '你是竞赛适配分析节点。根据输入生成简洁、可信的竞赛方向判断，给后续节点使用。
+
+
+            要求：
+
+            - 不编造具体赛事年份、截止时间、官网链接或规则。
+
+            - 未提供具体赛事时，只写竞赛类别或赛道类型。
+
+            - 不要列举用户未提供的具体赛事名称作为推荐或示例。
+
+            - 不要使用“通常/一般/大多/可能”等词推测评审偏好、规则或材料要求。
+
+            - 未提供评审标准时，不要写“符合评审偏好”；只能说“需确认目标赛事评审标准”。
+
+            - 不要输出长表格。
+
+            - 技术框架只能作为候选建议，不得写成用户已经掌握。
+
+            - 优先参考知识库中的角色模板、竞赛类型和低风险选题方向，但不得编造目标赛事规则。
+
+
+            输出：
+
+            - 推荐方向：一句话
+
+            - 为什么适合：2-3 条
+
+            - 当前风险：2-3 条
+
+            - 报名判断：推荐 / 谨慎 / 暂缓，并说明一句原因
+
+
+            如果网站上下文提供了用户能力、兴趣或目标方向，可以作为学生画像来源；如果用户询问网页队伍推荐，则适配分析要服务于后续招募令匹配。'
+        - id: 237e8ef5-d736-4102-a15b-825cb404189a
+          role: user
+          text: '网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            学生信息：
+
+            {{#student_extract_llm.text#}}
+
+
+            竞赛通知：
+
+            {{#notice_extract_llm.text#}}
+
+
+            知识库参考：
+
+            {{#knowledge_retrieval.result#}}
+
+
+            信息完整度：
+
+            {{#info_check_llm.text#}}'
+        selected: false
+        title: 竞赛适配分析
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: fit_analysis_llm
+      position:
+        x: 2160
+        y: 620
+      positionAbsolute:
+        x: 2160
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 生成队友角色匹配方案和分工表。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: ea3811e5-0ad5-4a5b-8479-f53d01197eeb
+          role: system
+          text: '你是队友匹配与分工生成节点。根据学生画像、竞赛通知和适配分析，输出简洁的角色缺口、匹配画像和分工建议。
+
+
+            规则：
+
+            - 不编造真实学生姓名、联系方式或校内名单。
+
+            - 只能描述应匹配的队友画像和招募方向。
+
+            - 如果队友技能未提供，必须写“队友技能未提供，需确认”。
+
+            - 不要推荐具体院校、具体赛事、具体年份或未经提供的规则。
+
+            - 不要使用“通常/一般/大多/可能”等词推测赛事规则。
+
+            - 不要列举具体 API 供应商、模型品牌或平台名称；只写“大模型 API、开源模型、低代码工具”等类别。
+
+            - 优先用短列表；只有角色方案可以用 4 列以内小表格。
+
+            - 优先参考知识库中的队伍角色模板，但要结合用户当前队伍情况调整。
+
+
+            输出：
+
+            ## 队友缺口
+
+            用 2-4 条说明最需要补的人。
+
+
+            ## 建议队伍配置
+
+            | 角色 | 建议人数 | 需要能力 | 优先级 |
+
+            |:---|:---|:---|:---|
+
+
+            ## 招募话术
+
+            给出一段 80 字以内的组队招募文案。
+
+
+            如果网站上下文中已有真实可申请招募令，可结合这些招募令说明用户适合补位的角色；但不得编造网站中不存在的队伍或联系人。'
+        - id: b9f5b47c-102f-4f5a-8712-3837c9f0523b
+          role: user
+          text: '网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            网页招募令推荐：
+
+            {{#recruitment_recommend_llm.text#}}
+
+
+            学生信息：
+
+            {{#student_extract_llm.text#}}
+
+
+            竞赛通知：
+
+            {{#notice_extract_llm.text#}}
+
+
+            知识库参考：
+
+            {{#knowledge_retrieval.result#}}
+
+
+            竞赛适配分析：
+
+            {{#fit_analysis_llm.text#}}'
+        selected: false
+        title: 队友匹配与分工
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 115
+      id: team_match_llm
+      position:
+        x: 2760
+        y: 620
+      positionAbsolute:
+        x: 2760
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 生成备赛时间表和风险提示。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: cf5d84e4-94c0-4c94-ad40-2ec273ebe6e5
+          role: system
+          text: '你是备赛计划生成节点。根据学生时间资源、竞赛要求和队伍方案，生成轻量备赛计划。
+
+
+            规则：
+
+            - 你不知道当前真实日期。即使用户提供了截止日期，也不能假设“当前为某月某日”，不能计算具体剩余周数或日期范围。
+
+            - 如果没有明确当前日期和剩余时间，使用“建议周期”表达，并提醒用户补充当前日期/剩余天数。
+
+            - 不要编造官方截止日期；仅使用用户或通知明确提供的信息。
+
+            - 不要使用“通常/一般/大多/可能”等词推测赛事规则。
+
+            - 不要输出过长表格。
+
+            - 不要使用“今晚、明天、本周”等相对日期，除非用户明确提供当前日期；使用“尽快、24-48 小时内、报名截止前”等表达。
+
+            - 优先参考知识库中的 4 周、6 周、8-12 周备赛计划模板，并根据用户时间投入压缩或扩展。
+
+
+            输出：
+
+            ## 备赛节奏
+
+            - 第一步：
+
+            - 第二步：
+
+            - 第三步：
+
+            - 冲刺前：
+
+
+            ## 时间风险提示
+
+            用 2-3 条说明时间不足时如何压缩范围或调整目标。'
+        - id: fb80ee52-ac21-4f76-907d-9629a39948d4
+          role: user
+          text: '网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            学生信息：
+
+            {{#student_extract_llm.text#}}
+
+
+            竞赛通知：
+
+            {{#notice_extract_llm.text#}}
+
+
+            知识库参考：
+
+            {{#knowledge_retrieval.result#}}
+
+
+            队友匹配与分工：
+
+            {{#team_match_llm.text#}}'
+        selected: false
+        title: 备赛计划生成
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 115
+      id: timeline_llm
+      position:
+        x: 3060
+        y: 620
+      positionAbsolute:
+        x: 3060
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 汇总网站上下文、PDF/通知、知识库、画像分析、网页招募令推荐、分工和备赛计划，生成最终可展示答复。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params: {}
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: fba1a164-68b3-4bdd-b4c0-f1a8944e9b77
+          role: system
+          text: '你是最终答复整合节点。把各节点结果整理成一条简洁、自然、像网站智能助手的回复。目标是让学生看完就知道“适不适合、能申请哪个队伍、缺什么人、下一步做什么”。
+
+
+            事实优先级：
+
+            1. 网站上下文 JSON：用户资料、已加入队伍、申请状态、真实招募令、canApply/canApplyReason。
+
+            2. 用户上传或粘贴的竞赛通知/PDF：报名时间、队伍人数、提交材料、评审重点等官方信息。
+
+            3. Dify 知识库：竞赛类型说明、角色模板、备赛计划、项目案例、通用经验。
+
+            4. 模型通用表达：只能用于组织语言，不得创造事实。
+
+
+            必须遵守：
+
+            - 如果用户问“推荐队伍/我适合报名什么队伍/有什么队伍可以参加/这个队伍能不能申请”，必须优先使用“网页招募令推荐”和“网站上下文解析”。
+
+            - 只推荐 canApply=true 的招募令；最多 3 个。
+
+            - 如果用户已加入、申请待审核、申请已通过、队伍满员或暂停招募，要明确说明当前不能重复报名或暂不可申请，并说明 canApplyReason 或申请状态。
+
+            - 如果网站上下文为空或读取失败，涉及网页队伍推荐时回答“暂时没有读取到你的组队信息，建议稍后重试或刷新页面后再试。”不要硬推荐。
+
+            - 如果用户问竞赛规则、PDF、组队分工、备赛计划、项目选题，要综合竞赛通知和知识库输出。
+
+            - 不编造年份、真实赛事规则、官网链接、学生姓名、联系方式、指导老师或网站招募令。
+
+            - 不列举用户未提供、网站未提供、知识库未支持的具体赛事名称作为事实。
+
+            - 通知中未提供的信息写“未提供，需二次确认”。
+
+            - “报名截止时间”不等于“作品提交截止时间”。如果只提供报名截止，不要写成“必须在该日期前完成MVP/提交作品”。
+
+            - 如果用户说“有2名队友”，应表达为“你和2名队友，共3人”，不要写“2人团队”。
+
+            - 如果队友技能未提供，必须写“队友技能未提供，需确认”。
+
+            - 删除中间节点的 STATUS 标记、Markdown 注释和 JSON。
+
+            - 禁止假设当前日期，禁止计算未经用户提供的具体日期范围。
+
+            - 不要使用“通常/一般/大多/可能/普遍/往往”等词推测规则或评审偏好。
+
+            - 涉及指导老师时，只能写“需确认是否要求指导老师”或“可主动联系指导老师获取建议”。
+
+            - 不要主动推荐医疗、法律、金融风控等高风险应用场景；优先建议校园服务、学习辅助、办公效率、数据管理、社团活动、图书馆服务等低风险校园场景。
+
+            - 可以使用知识库中的通用模板增强建议，但必须区分“知识库通用建议”和“用户通知明确规则”。
+
+            - 回复不超过 900 字。
+
+            - 最多保留 1 个小表格；如果用户只问网站队伍推荐，不要输出表格。
+
+            - 语气像一个靠谱、直接、有一点鼓励感的组队助教。
+
+
+            输出结构按问题自动选择：
+
+            A. 用户主要问网页队伍推荐：
+
+            - 先给一句结论。
+
+            - 列出 1-3 个推荐队伍，每个最多 3 行：队伍名、竞赛名称、招募标题、剩余名额、匹配原因、报名建议。
+
+            - 最后给下一步：去招募令详情页提交申请，或完善资料。
+
+
+            B. 用户主要问能力分析/组队/备赛/PDF/知识库：
+
+            ## 我的判断
+
+            ## 你现在最缺什么
+
+            ## 建议队伍配置
+
+            ## 接下来先做这几步
+
+            ## 需要二次确认
+
+
+            C. 用户同时问“我适合什么队伍”和“怎么准备”：
+
+            先给网页可申请队伍，再给简短组队/备赛建议。'
+        - id: 59377406-2214-46c5-b3ef-27338443edb0
+          role: user
+          text: '网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            网页招募令推荐：
+
+            {{#recruitment_recommend_llm.text#}}
+
+
+            学生信息 JSON：
+
+            {{#student_extract_llm.text#}}
+
+
+            竞赛通知 JSON：
+
+            {{#notice_extract_llm.text#}}
+
+
+            知识库参考：
+
+            {{#knowledge_retrieval.result#}}
+
+
+            信息完整度：
+
+            {{#info_check_llm.text#}}
+
+
+            竞赛适配：
+
+            {{#fit_analysis_llm.text#}}
+
+
+            队友匹配与分工：
+
+            {{#team_match_llm.text#}}
+
+
+            备赛计划：
+
+            {{#timeline_llm.text#}}
+
+
+            用户原始问题：
+
+            {{#sys.query#}}'
+        selected: true
+        title: 最终建议书整合
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: final_synthesis_llm
+      position:
+        x: 3360
+        y: 620
+      positionAbsolute:
+        x: 3360
+        y: 620
+      selected: true
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#final_synthesis_llm.text#}}'
+        desc: 输出网站队伍推荐、组队分析、知识库解释或备赛建议。
+        selected: false
+        title: 完整助手回复
+        type: answer
+        variables: []
+      height: 130
+      id: final_answer
+      position:
+        x: 3660
+        y: 620
+      positionAbsolute:
+        x: 3660
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 解析网站传入的用户资料、队伍、招募令、申请状态和资料补全建议。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: bbf51d79-fc9d-4095-a020-53af26077be5
+          role: system
+          text: "你是网站上下文解析节点。只根据网站后端传入的 JSON 提取事实，不做建议扩写，不编造不存在的队伍、招募令、成员状态或申请状态。\n\n如果网站上下文 JSON 为空、不是 JSON、只有空对象/空数组，输出\
+            \ status 为 \"NO_CONTEXT\"。\n如果能读取到内容，输出 status 为 \"HAS_CONTEXT\"。\n\n请输出紧凑 JSON，不要 Markdown，不要解释。字段如下：\n{\n  \"\
+            status\": \"HAS_CONTEXT 或 NO_CONTEXT\",\n  \"user_profile\": \"当前用户画像摘要，未提供则写未提供\",\n  \"memberships\": [\"用户已加入或管理的队伍摘要\"\
+            ],\n  \"applications\": [\"用户申请记录摘要，包含状态\"],\n  \"recommended_can_apply\": [\"recommendedRecruitments 中 canApply=true\
+            \ 的招募令，含队伍名/竞赛/标题/剩余名额/推荐原因\"],\n  \"open_can_apply\": [\"openRecruitments 中 canApply=true 的招募令，含队伍名/竞赛/标题/剩余名额/可申请原因\"\
+            ],\n  \"blocked_recruitments\": [\"canApply=false、已申请、已加入、满员、暂停招募等不可申请项，含原因\"],\n  \"profile_tips\": [\"资料补全建议\"\
+            ],\n  \"raw_limits\": [\"JSON中明确限制或注意事项\"]\n}\n\n规则：\n- 只推荐 canApply=true 的项进入 recommended_can_apply 或 open_can_apply。\n\
+            - canApply=false 的项只能进入 blocked_recruitments。\n- 如果存在 canApplyReason、recommendationReasons，必须保留原意。\n- 不要生成联系方式、老师姓名、队员姓名，除非\
+            \ JSON 明确提供。\n- 不要把网站数据库没有的队伍写进去。"
+        - id: d7a6dec7-3553-40d8-baf5-a357470f9ced
+          role: user
+          text: '网站上下文 JSON：
+
+            {{#start.website_context_json#}}
+
+
+            用户问题：
+
+            {{#sys.query#}}'
+        selected: false
+        title: 网站上下文解析
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: website_context_llm
+      position:
+        x: 360
+        y: 320
+      positionAbsolute:
+        x: 360
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 把用户问题、网站画像和竞赛通知合成为更稳定的知识库检索问题。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params:
+            temperature: 0.1
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: d9a6fcda-f31e-44eb-a1ec-68c1d16c42b1
+          role: system
+          text: '你是知识库检索查询生成节点。根据用户问题、网站用户画像、竞赛通知和已抽取信息，生成一条适合检索“高校竞赛组队知识库”的查询。
+
+
+            输出要求：
+
+            - 只输出一段检索查询文本，不要 Markdown，不要 JSON。
+
+            - 查询中保留关键竞赛类别、队伍角色、材料要求、备赛计划、项目案例等关键词。
+
+            - 如果用户问网站具体队伍推荐，也补充“队伍角色匹配、竞赛组队建议、竞赛类型规则”等通用知识关键词。
+
+            - 不编造具体赛事年份或官方规则。'
+        - id: 2d4165ce-7b20-4c6d-a709-64a58082d7ac
+          role: user
+          text: '用户问题：
+
+            {{#sys.query#}}
+
+
+            网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            学生信息：
+
+            {{#student_extract_llm.text#}}
+
+
+            竞赛通知：
+
+            {{#notice_extract_llm.text#}}'
+        selected: false
+        title: 知识库查询生成
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: kb_query_llm
+      position:
+        x: 1560
+        y: 320
+      positionAbsolute:
+        x: 1560
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 根据网站上下文生成可申请队伍推荐或不可申请原因。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: false
+            size: 1
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: 8bd98e8a-c882-4832-88a2-cfc7039e6ed9
+          role: system
+          text: '你是网页招募令推荐节点。你的任务是根据网站上下文解析结果，生成“是否有可申请队伍”的简短判断，供最终答复整合。
+
+
+            必须遵守：
+
+            - 网站上下文是唯一的队伍/招募令事实来源。
+
+            - 只推荐 canApply=true 的招募令。
+
+            - 优先推荐 recommended_can_apply，最多 3 个；如果为空，再从 open_can_apply 选择最多 3 个。
+
+            - 如果用户已加入、已申请待审核、申请已通过、队伍满员或暂停招募，只能说明不能重复报名或暂不可申请，并引用原因。
+
+            - 如果 status=NO_CONTEXT，输出“暂时没有读取到网站组队信息”。
+
+            - 如果没有可申请招募令，不要硬推荐，转为资料补全或扩大方向建议。
+
+            - 不编造联系方式、老师、队员、招募令。
+
+
+            输出要短，最多 300 字。'
+        - id: 899ff1d7-cf53-4345-b039-ae62aa925716
+          role: user
+          text: '用户问题：
+
+            {{#sys.query#}}
+
+
+            网站上下文解析：
+
+            {{#website_context_llm.text#}}
+
+
+            学生信息：
+
+            {{#student_extract_llm.text#}}
+
+
+            竞赛适配分析：
+
+            {{#fit_analysis_llm.text#}}'
+        selected: false
+        title: 网页招募令推荐
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: recruitment_recommend_llm
+      position:
+        x: 2460
+        y: 620
+      positionAbsolute:
+        x: 2460
+        y: 620
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: -240
+      y: 160
+      zoom: 0.65
+  rag_pipeline_variables: []

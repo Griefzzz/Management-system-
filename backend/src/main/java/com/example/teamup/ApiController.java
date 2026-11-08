@@ -3,6 +3,7 @@ package com.example.teamup;
 import com.example.teamup.Domain.Announcement;
 import com.example.teamup.Domain.AnnouncementRequest;
 import com.example.teamup.Domain.ApplicationRequest;
+import com.example.teamup.Domain.AgentRecommendationContext;
 import com.example.teamup.Domain.BootstrapData;
 import com.example.teamup.Domain.CategoryRequest;
 import com.example.teamup.Domain.CompetitionCategory;
@@ -310,6 +311,11 @@ public class ApiController {
     @GetMapping("/recommendations")
     public Object recommendations(@RequestParam(defaultValue = "1") long userId) {
         return service.recommendations(userId);
+    }
+
+    @GetMapping("/agent/recommendation-context")
+    public AgentRecommendationContext agentRecommendationContext(@RequestParam long userId) {
+        return service.agentRecommendationContext(userId);
     }
 
     @GetMapping("/notifications")

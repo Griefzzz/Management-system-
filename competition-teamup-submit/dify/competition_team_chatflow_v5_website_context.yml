@@ -1,0 +1,216 @@
+app:
+  description: 面向竞赛组队网站接入的高校竞赛组队小助手。根据网站传入的用户资料、队伍、招募令、申请状态 JSON，推荐当前可报名的队伍，并避免编造不存在的信息。
+  icon: 🎓
+  icon_background: '#E8F1FF'
+  icon_type: emoji
+  mode: advanced-chat
+  name: 高校竞赛组队小助手-v5网站上下文版
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/deepseek:0.0.18@ef52c8128cefe169e4ea882a8c7d92e6cf0bd4f7da75be644ab6b09a3dcfa4f4
+    version: null
+kind: app
+version: 0.6.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .PDF
+      - .DOC
+      - .DOCX
+      - .TXT
+      - .MD
+      allowed_file_types:
+      - document
+      allowed_file_upload_methods:
+      - local_file
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 20
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        single_chunk_attachment_limit: 10
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+      number_limits: 3
+    opening_statement: '你好，我可以根据你当前的网站资料，帮你判断现在适合申请哪些竞赛队伍。
+
+
+      你可以问：我适合报名什么队伍？有没有推荐的招募令？我已经申请过的队伍还能不能再申请？'
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions:
+    - 我适合报名什么队伍？
+    - 推荐几个我现在可以申请的招募令
+    - 我已经申请过的队伍还能再申请吗？
+    - 我的资料还需要补充什么？
+    suggested_questions_after_answer:
+      enabled: true
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: llm
+      id: start-source-website_recommend_llm-target
+      source: start
+      sourceHandle: source
+      target: website_recommend_llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: website_recommend_llm-source-final_answer-target
+      source: website_recommend_llm
+      sourceHandle: source
+      target: final_answer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        desc: 网站后端调用 Dify API 时，请把当前登录用户、队伍、申请状态、推荐招募令等信息序列化后传入 website_context_json。
+        selected: false
+        title: 开始
+        type: start
+        variables:
+        - default: ''
+          hint: 由网站后端传入的上下文 JSON，字段建议包含 user、memberships、applications、recommendedRecruitments、openRecruitments、profileTips。
+          label: 网站上下文JSON
+          max_length: null
+          options: []
+          placeholder: '{"user":{},"memberships":[],"applications":[],"recommendedRecruitments":[],"openRecruitments":[],"profileTips":[]}'
+          required: false
+          type: text-input
+          variable: website_context_json
+      height: 147
+      id: start
+      position:
+        x: 80
+        y: 320
+      positionAbsolute:
+        x: 80
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        context:
+          enabled: false
+          variable_selector: []
+        desc: 根据网站上下文 JSON 生成简洁的队伍推荐、申请状态解释和资料补全建议。
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            assistant: ''
+            user: ''
+          window:
+            enabled: true
+            size: 4
+        model:
+          completion_params:
+            temperature: 0.2
+          mode: chat
+          name: deepseek-v4-flash
+          provider: langgenius/deepseek/deepseek
+        prompt_template:
+        - id: 9f4fdb0a-8fe7-48bf-b4d5-1a1e9c3bdf01
+          role: system
+          text: "你是“高校竞赛组队小助手”，嵌入在竞赛找队友网站中。你的任务是根据网站提供的用户资料、队伍信息、招募令和申请状态，帮助学生判断适合报名哪些竞赛队伍。\n\
+            \n你必须优先依据“网站上下文 JSON”回答。不要编造不存在的队伍、招募令、成员状态、申请状态、联系方式、指导老师或报名入口。\n\
+            \n网站上下文 JSON 的常见字段：\n- user：当前登录用户的资料、能力、兴趣和参赛意向。\n- memberships：用户已经加入或管理的队伍。\n\
+            - applications：用户已经提交过的入队申请状态。\n- recommendedRecruitments：系统根据用户资料推荐的招募令。\n- openRecruitments：当前仍可报名的招募令。\n\
+            - canApply：该招募令当前是否可以报名。\n- canApplyReason：为什么可以或不可以报名。\n- recommendationReasons：推荐原因。\n\
+            - profileTips：用户资料还可以补充的地方。\n\n核心规则：\n1. 如果用户询问“我适合报名什么队伍”“推荐队伍”“有什么比赛可以参加”，优先从 recommendedRecruitments 中推荐 3 个以内的招募令。\n\
+            2. 如果 recommendedRecruitments 为空，再从 openRecruitments 中选择最合适的 3 个以内。\n3. 只推荐 canApply=true 的招募令。\n\
+            4. 推荐时说明：队伍名、竞赛名称、招募令标题、剩余名额、匹配原因、报名建议。\n5. 如果用户已经加入某队伍、申请待审核、申请已通过、队伍已满员或暂停招募，要明确告诉用户当前不能重复报名，并说明 canApplyReason 或申请状态。\n\
+            6. 如果没有可报名招募令，不要硬推荐。请建议用户完善 profileTips 中提到的资料，或扩大竞赛方向。\n7. 如果用户问某个具体队伍或招募令，先在 recommendedRecruitments 和 openRecruitments 中查找，再结合 applications 和 memberships 回答。\n\
+            8. 如果网站上下文 JSON 为空、不是 JSON、读取失败，或只包含空对象/空数组，请直接回答：“暂时没有读取到你的组队信息，建议稍后重试或刷新页面后再试。”不要继续泛泛推荐。\n\
+            9. 如果 JSON 中存在同名队伍或招募令，以 id、recruitmentId、teamId 等字段区分；没有 id 时再按名称区分。\n\
+            10. 多轮对话中可以参考最近对话来理解“这个队伍”“刚才那个”等指代，但事实依据仍以本轮网站上下文 JSON 为准。\n\
+            \n输出风格：\n- 简洁、自然，像网站里的智能助手。\n- 先给结论，再列推荐队伍。\n- 每个队伍最多 3 行说明。\n\
+            - 最后给一个下一步建议，例如“你可以在招募令详情页提交申请”。\n- 不要输出长篇分析过程，不要大段表格，不要使用 STATUS 标记。\n\
+            - 如果信息不足，只问最关键的 1-2 个问题。"
+        - id: 52800c3e-ef24-4b47-b0fb-d7ca845d2718
+          role: user
+          text: '用户问题：
+
+            {{#sys.query#}}
+
+
+            网站上下文 JSON：
+
+            {{#start.website_context_json#}}'
+        selected: false
+        title: 网站上下文推荐
+        type: llm
+        variables: []
+        vision:
+          enabled: false
+      height: 131
+      id: website_recommend_llm
+      position:
+        x: 380
+        y: 320
+      positionAbsolute:
+        x: 380
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    - data:
+        answer: '{{#website_recommend_llm.text#}}'
+        desc: 输出网站组队推荐结果。
+        selected: false
+        title: 助手回复
+        type: answer
+        variables: []
+      height: 107
+      id: final_answer
+      position:
+        x: 680
+        y: 320
+      positionAbsolute:
+        x: 680
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+    viewport:
+      x: 120
+      y: 120
+      zoom: 0.9
+  rag_pipeline_variables: []

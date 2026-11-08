@@ -144,6 +144,79 @@ public final class Domain {
     ) {
     }
 
+    public record AgentUser(
+        long id,
+        String name,
+        String school,
+        String grade,
+        String major,
+        String bio,
+        String skills,
+        String recruitNote,
+        List<String> skillTags,
+        List<String> interests
+    ) {
+    }
+
+    public record AgentTeamMembership(
+        long teamId,
+        String teamName,
+        String teamRole,
+        String teamStatus,
+        String joinedAt
+    ) {
+    }
+
+    public record AgentApplicationState(
+        long applicationId,
+        long teamId,
+        String teamName,
+        String status,
+        String submittedAt,
+        String reviewedAt
+    ) {
+    }
+
+    public record AgentRecruitmentOption(
+        long teamId,
+        long postId,
+        String postTitle,
+        String postBody,
+        List<String> tags,
+        String teamName,
+        String category,
+        String school,
+        String competition,
+        String teacher,
+        String teamDescription,
+        String requirements,
+        String teamStatus,
+        String postStatus,
+        int currentMembers,
+        int maxMembers,
+        int remainingSeats,
+        int recommendationScore,
+        List<String> recommendationReasons,
+        String applicationStatus,
+        boolean canApply,
+        String canApplyReason,
+        String createdAt,
+        int views
+    ) {
+    }
+
+    public record AgentRecommendationContext(
+        AgentUser user,
+        List<AgentTeamMembership> memberships,
+        List<AgentApplicationState> applications,
+        List<AgentRecruitmentOption> recommendedRecruitments,
+        List<AgentRecruitmentOption> openRecruitments,
+        List<String> profileTips,
+        String generatedAt,
+        String agentInstruction
+    ) {
+    }
+
     public record BootstrapData(
         List<UserProfile> users,
         List<CompetitionCategory> categories,

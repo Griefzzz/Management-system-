@@ -23,12 +23,13 @@ import {
   Users,
   X
 } from 'lucide-react'
-import { apiFetch, jsonHeaders } from './api'
+import { API_BASE, apiFetch, jsonHeaders } from './api'
 import './styles.css'
 
 const AUTH_USER_ID_KEY = 'competition-teamup.currentUserId'
-const DIFY_CHATBOT_TOKEN = import.meta.env.VITE_DIFY_CHATBOT_TOKEN || '9xcL0IaVbYEieDZi'
+const DIFY_CHATBOT_TOKEN = import.meta.env.VITE_DIFY_CHATBOT_TOKEN || 'ib3VxnSVVgS7lwyN'
 const DIFY_CHATBOT_BASE_URL = stripTrailingSlash(import.meta.env.VITE_DIFY_CHATBOT_BASE_URL || 'http://localhost:8088')
+const AGENT_CONTEXT_DOCKER_API_BASE = stripTrailingSlash(import.meta.env.VITE_AGENT_CONTEXT_DOCKER_API_BASE || 'http://host.docker.internal:8081/api')
 const DIFY_CHATBOT_ENABLED = (import.meta.env.VITE_DIFY_CHATBOT_ENABLED || 'true') !== 'false'
 const DIFY_CHATBOT_BUTTON_ID = 'dify-chatbot-bubble-button'
 const DIFY_CHATBOT_FRAME_ID = 'dify-chatbot-bubble-window'
@@ -1511,30 +1512,42 @@ function DifyChatbot({ currentUser, isAuthenticated }) {
       return undefined
     }
 
+    let cancelled = false
+    let script = null
     removeDifyChatbotElements()
 
-    window.difyChatbotConfig = {
-      token: DIFY_CHATBOT_TOKEN,
-      baseUrl: DIFY_CHATBOT_BASE_URL,
-      dynamicScript: true,
-      inputs: {},
-      systemVariables: isAuthenticated ? { user_id: String(currentUser.id) } : {},
-      userVariables: isAuthenticated
-        ? cleanObject({
-            name: currentUser.name || currentUser.username,
-            avatar_url: publicAvatarUrl(currentUser.avatar)
-          })
-        : {}
+    async function mountChatbot() {
+      const inputs = await agentContextInputs(currentUser, isAuthenticated)
+      if (cancelled) {
+        return
+      }
+
+      window.difyChatbotConfig = {
+        token: DIFY_CHATBOT_TOKEN,
+        baseUrl: DIFY_CHATBOT_BASE_URL,
+        dynamicScript: true,
+        inputs,
+        systemVariables: isAuthenticated ? { user_id: String(currentUser.id) } : {},
+        userVariables: isAuthenticated
+          ? cleanObject({
+              name: currentUser.name || currentUser.username,
+              avatar_url: publicAvatarUrl(currentUser.avatar)
+            })
+          : {}
+      }
+
+      script = document.createElement('script')
+      script.id = DIFY_CHATBOT_TOKEN
+      script.src = `${DIFY_CHATBOT_BASE_URL}/embed.min.js`
+      script.defer = true
+      document.body.appendChild(script)
     }
 
-    const script = document.createElement('script')
-    script.id = DIFY_CHATBOT_TOKEN
-    script.src = `${DIFY_CHATBOT_BASE_URL}/embed.min.js`
-    script.defer = true
-    document.body.appendChild(script)
+    mountChatbot()
 
     return () => {
-      script.remove()
+      cancelled = true
+      script?.remove()
       removeDifyChatbotElements()
       if (window.difyChatbotConfig?.token === DIFY_CHATBOT_TOKEN) {
         delete window.difyChatbotConfig
@@ -3896,6 +3909,51 @@ function publicAvatarUrl(value) {
     return `${window.location.origin}${value}`
   }
   return ''
+}
+
+function absoluteUrl(value) {
+  return new URL(value, window.location.origin).toString()
+}
+
+async function agentContextInputs(currentUser, isAuthenticated) {
+  if (!isAuthenticated || !currentUser?.id) {
+    return {}
+  }
+
+  const contextPath = `/agent/recommendation-context?userId=${encodeURIComponent(currentUser.id)}`
+  const publicApiBase = stripTrailingSlash(API_BASE || '/api')
+  const websiteContextJson = await loadWebsiteContextJson(currentUser)
+  return cleanObject({
+    user_id: String(currentUser.id),
+    website_context_json: websiteContextJson,
+    recommendation_context_url: absoluteUrl(`${publicApiBase}${contextPath}`),
+    recommendation_context_path: `${publicApiBase}${contextPath}`,
+    recommendation_context_docker_url: AGENT_CONTEXT_DOCKER_API_BASE
+      ? `${AGENT_CONTEXT_DOCKER_API_BASE}${contextPath}`
+      : ''
+  })
+}
+
+async function loadWebsiteContextJson(currentUser) {
+  try {
+    const response = await apiFetch(`/agent/recommendation-context?userId=${encodeURIComponent(currentUser.id)}`)
+    if (!response.ok) {
+      throw new Error('agent context fetch failed')
+    }
+    return JSON.stringify(await response.json())
+  } catch {
+    return JSON.stringify({
+      user: {
+        id: currentUser.id,
+        name: currentUser.name || currentUser.username || ''
+      },
+      memberships: [],
+      applications: [],
+      recommendedRecruitments: [],
+      openRecruitments: [],
+      profileTips: ['暂时没有读取到网站推荐上下文，请刷新页面后再试']
+    })
+  }
 }
 
 function attachDifyChatbotResizeHandle(frame) {
